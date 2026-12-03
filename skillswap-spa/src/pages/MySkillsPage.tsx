@@ -33,22 +33,29 @@ export function MySkillsPage() {
     setFormOpen(true)
   }
 
-  const handleSave = (draft: SkillDraft) => {
-    if (editing) {
-      updateSkill(editing.id, draft)
-      notify(`“${draft.name}” se actualizó correctamente.`)
-    } else {
-      addSkill(draft)
-      notify(`“${draft.name}” se publicó correctamente.`)
-    }
+  const handleSave = async (draft: SkillDraft) => {
+    const success = editing
+      ? await updateSkill(editing.id, draft)
+      : await addSkill(draft)
+
+    if (!success) return
+
+    notify(
+      editing
+        ? `“${draft.name}” se actualizó correctamente.`
+        : `“${draft.name}” se publicó correctamente.`,
+    )
     setActiveTab(draft.type)
     setFormOpen(false)
     setEditing(null)
   }
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleting) return
-    deleteSkill(deleting.id)
+
+    const success = await deleteSkill(deleting.id)
+    if (!success) return
+
     notify(`“${deleting.name}” se eliminó correctamente.`)
     setDeleting(null)
   }

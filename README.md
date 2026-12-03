@@ -21,7 +21,7 @@ Aplicación web SPA desarrollada como proyecto académico para facilitar el inte
 
 **SkillSwap** es una plataforma que conecta a estudiantes que desean compartir lo que saben con compañeros que quieren aprender algo nuevo. Cada estudiante puede registrar habilidades que ofrece y habilidades que le gustaría adquirir, consultar las publicaciones de la comunidad y proponer un intercambio.
 
-El estado de la aplicación se administra con **Context API** y se persiste en **localStorage**, lo que permite conservar habilidades, propuestas y datos del perfil entre sesiones del navegador.
+El estado de la aplicación se administra con **Context API** y una **capa de servicios simulados**. Los servicios encapsulan el acceso a los datos iniciales y a **localStorage**, lo que permite conservar habilidades, propuestas y datos del perfil entre sesiones del navegador sin acoplar la interfaz al almacenamiento.
 
 ### Stack tecnológico
 
@@ -32,7 +32,8 @@ El estado de la aplicación se administra con **Context API** y se persiste en *
 | Vite | Entorno de desarrollo y compilación |
 | React Router | Navegación entre las vistas de la SPA |
 | Lucide React | Iconografía de la interfaz |
-| Context API + localStorage | Estado global y persistencia local |
+| Context API + servicios | Estado global y contrato asíncrono de datos |
+| localStorage | Persistencia local de los datos simulados |
 | Oxlint | Análisis estático del código |
 
 ---
@@ -73,8 +74,9 @@ El código de la aplicación se organiza por responsabilidades dentro de `skills
 skillswap-spa/
 ├── src/
 │   ├── types/                 # Modelos e interfaces TypeScript
-│   ├── data/                  # Datos iniciales simulados
-│   ├── context/               # Estado global, store y persistencia
+│   ├── data/                  # Datos iniciales simulados (solo los usan los servicios)
+│   ├── services/              # Acceso a datos: storage, skills, proposals, profile
+│   ├── context/               # Estado global, carga, errores y consumo de servicios
 │   ├── components/
 │   │   ├── ui/                # Componentes base reutilizables
 │   │   ├── layout/            # Navbar, PageHeader, Toast y Footer
@@ -109,6 +111,59 @@ Las páginas actúan como contenedores y son responsables de la lógica y del es
 - `Button`, `Badge` y `FormField` reciben datos y eventos mediante props tipadas.
 
 De esta forma, el flujo se mantiene claro y predecible: **el padre pasa datos y recibe eventos; el hijo renderiza y emite acciones** (`onEdit`, `onDelete`, `onPropose`, `onClose`, `onAction`, `onStatusChange`).
+
+### Parte C — Manejo de estado y datos simulados
+
+La Parte C incorpora una **capa de servicios** que desacopla la interfaz del origen de los datos. Los componentes y las páginas ya no leen `localStorage` ni importan arreglos de `src/data/`; el estado global es el único punto que consume los servicios y sincroniza la interfaz de forma reactiva.
+
+#### Arquitectura en capas
+
+```text
+UI (páginas y componentes)
+        │  consume estado y callbacks
+        ▼
+Context (src/context/)
+        │  único consumidor de los servicios
+        ▼
+Services (src/services/)
+        │  contrato asíncrono Promise<T>
+        ▼
+LocalStorage + datos simulados (src/data/)
+```
+
+Esta separación prepara la migración de la Unidad 3: cuando exista una API REST, solo se reemplaza la implementación interna de los servicios por peticiones `fetch`; las páginas, los componentes y el contexto mantienen el mismo contrato.
+
+#### Servicios implementados
+
+| Archivo | Responsabilidad | Operaciones principales |
+|---|---|---|
+| `services/storageService.ts` | Helper genérico y tipado para `localStorage`, con `JSON.parse` protegido y manejo seguro de errores | `getItem`, `setItem`, `removeItem`, `clearAll` |
+| `services/skillsService.ts` | Encapsula las operaciones sobre habilidades | `getAll`, `create`, `update`, `remove`, `reset` |
+| `services/proposalsService.ts` | Encapsula las operaciones sobre propuestas | `getAll`, `create`, `updateStatus`, `removeBySkill`, `reset` |
+| `services/profileService.ts` | Consulta y actualización del perfil del estudiante | `getProfile`, `updateProfile`, `reset` |
+| `services/studentsService.ts` | Consulta de los compañeros simulados de solo lectura | `getPeers` |
+| `services/index.ts` | Exportación centralizada de todos los servicios | — |
+
+Todos los métodos públicos devuelven `Promise<T>` mediante funciones `async`, incluso cuando la respuesta es inmediata. Así se simula el contrato asíncrono de una API real.
+
+#### Persistencia y estado de carga
+
+Los servicios utilizan claves independientes para cada dominio:
+
+| Clave | Contenido |
+|---|---|
+| `skillswap:profile:v1` | Perfil editable del estudiante |
+| `skillswap:skills:v1` | Habilidades de la comunidad |
+| `skillswap:proposals:v1` | Propuestas de intercambio |
+
+El contexto (`src/context/SkillSwapContext.tsx`) administra:
+
+- `isLoading`: indica la carga inicial de los datos y muestra una pantalla de espera.
+- `error`: conserva el mensaje de cualquier fallo y permite reintentar la carga o cerrar el aviso.
+- `reloadData()`: vuelve a consultar los servicios.
+- `resetDemoData()`: limpia las claves persistidas y restablece los datos de prueba iniciales.
+
+Las acciones `addSkill`, `updateSkill`, `deleteSkill`, `createProposal`, `setProposalStatus` y `updateProfile` son asíncronas, actualizan el estado solo cuando el servicio confirma la operación y devuelven un booleano para que las páginas notifiquen el resultado correcto. Al eliminar una habilidad, el servicio de propuestas también elimina las propuestas asociadas para evitar referencias huérfanas.
 
 ---
 
@@ -166,6 +221,8 @@ npm run preview
 - La aplicación compila correctamente con `npm run build`.
 - El análisis estático finaliza sin errores ni advertencias con `npm run lint`.
 - Las cuatro vistas fueron verificadas en navegador sin errores de consola.
+- El CRUD, las propuestas y el perfil funcionan a través de la capa de servicios, con persistencia por dominio en `localStorage`.
+- El restablecimiento de datos de ejemplo limpia las claves persistidas y recupera los datos simulados iniciales.
 - El diseño responsive fue comprobado en 360 px, 768 px y 1366 px.
 
 ---

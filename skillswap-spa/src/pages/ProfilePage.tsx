@@ -15,7 +15,6 @@ import { Button } from '../components/ui/Button'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { FormField } from '../components/ui/FormField'
 import { useSkillSwap } from '../context/useSkillSwap'
-import { initialState } from '../data/seed'
 import type { ProfileDraft } from '../types'
 
 type ProfileForm = Omit<ProfileDraft, 'interests'> & { interests: string }
@@ -74,7 +73,7 @@ export function ProfilePage() {
     setErrors((prev) => ({ ...prev, [field]: undefined }))
   }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const nextErrors = validate(form)
     setErrors(nextErrors)
@@ -91,7 +90,10 @@ export function ProfilePage() {
         .slice(0, 8),
       description: form.description.trim(),
     }
-    updateProfile(cleaned)
+
+    const success = await updateProfile(cleaned)
+    if (!success) return
+
     setForm(toDraft(cleaned))
     notify('Perfil actualizado correctamente.')
   }
@@ -258,9 +260,11 @@ export function ProfilePage() {
         message="Se descartarán tus cambios y volverán los datos iniciales de SkillSwap. ¿Deseas continuar?"
         confirmLabel="Restablecer"
         onClose={() => setResetOpen(false)}
-        onConfirm={() => {
-          resetDemoData()
-          setForm(toDraft(initialState.student))
+        onConfirm={async () => {
+          const freshProfile = await resetDemoData()
+          if (!freshProfile) return
+
+          setForm(toDraft(freshProfile))
           setErrors({})
           setResetOpen(false)
           notify('Datos de ejemplo restablecidos.', 'info')

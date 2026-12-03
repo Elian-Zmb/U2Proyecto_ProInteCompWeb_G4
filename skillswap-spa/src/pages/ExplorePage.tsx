@@ -63,9 +63,12 @@ export function ExplorePage() {
     setType('Todas')
   }
 
-  const handleProposalSave = (draft: ProposalDraft) => {
+  const handleProposalSave = async (draft: ProposalDraft) => {
     if (!selectedSkill) return
-    createProposal(selectedSkill.id, draft)
+
+    const success = await createProposal(selectedSkill.id, draft)
+    if (!success) return
+
     notify('Propuesta enviada correctamente.')
     setSelectedSkill(null)
   }

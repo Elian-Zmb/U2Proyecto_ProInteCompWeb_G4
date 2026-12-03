@@ -60,9 +60,11 @@ export function ProposalsPage() {
     (view) => view.proposal.status === 'Aceptada',
   ).length
 
-  const handleStatusChange = (id: string, status: ProposalStatus) => {
+  const handleStatusChange = async (id: string, status: ProposalStatus) => {
     const name = allViews.find((view) => view.proposal.id === id)?.counterpart?.name
-    setProposalStatus(id, status)
+    const success = await setProposalStatus(id, status)
+    if (!success) return
+
     notify(
       `Propuesta de ${name ?? 'estudiante'} marcada como ${status.toLowerCase()}.`,
     )

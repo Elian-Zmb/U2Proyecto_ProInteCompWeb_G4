@@ -6,18 +6,18 @@ import {
   type ReactNode,
 } from 'react'
 import {
-  CURRENT_STUDENT_ID,
-  OTHER_STUDENTS,
-  initialState,
-} from '../data/seed'
+  profileService,
+  proposalsService,
+  skillsService,
+  studentsService,
+} from '../services'
 import type {
   AppState,
   ProfileDraft,
-  Proposal,
   ProposalDraft,
   ProposalStatus,
-  Skill,
   SkillDraft,
+  Student,
   ToastKind,
   ToastMessage,
 } from '../types'
@@ -26,41 +26,37 @@ import {
   type SkillSwapContextValue,
 } from './skillSwapStore'
 
-const STORAGE_KEY = 'skillswap:state:v1'
-
-function loadState(): AppState {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
-    if (!raw) return initialState
-    const parsed = JSON.parse(raw) as Partial<AppState>
-    if (
-      !parsed.student ||
-      !Array.isArray(parsed.skills) ||
-      !Array.isArray(parsed.proposals)
-    ) {
-      return initialState
-    }
-    return {
-      student: { ...parsed.student },
-      skills: parsed.skills,
-      proposals: parsed.proposals,
-    }
-  } catch {
-    return initialState
-  }
+/**
+ * Estado inicial vacío: solo se usa mientras los servicios responden.
+ * La interfaz no se monta hasta que `isLoading` pasa a false.
+ */
+const EMPTY_STUDENT: Student = {
+  id: '',
+  name: '',
+  email: '',
+  career: '',
+  interests: [],
+  description: '',
+  avatarColor: '#4f46e5',
 }
 
-function makeId(prefix: string) {
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+const EMPTY_STATE: AppState = {
+  student: EMPTY_STUDENT,
+  skills: [],
+  proposals: [],
+}
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) return error.message
+  return fallback
 }
 
 export function SkillSwapProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AppState>(loadState)
+  const [state, setState] = useState<AppState>(EMPTY_STATE)
+  const [peers, setPeers] = useState<Student[]>([])
   const [toast, setToast] = useState<ToastMessage | null>(null)
-
-  useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
-  }, [state])
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   const notify = useCallback((message: string, kind: ToastKind = 'success') => {
     setToast({ id: Date.now(), kind, message })
@@ -68,9 +64,47 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
 
   const dismissToast = useCallback(() => setToast(null), [])
 
+  const clearError = useCallback(() => setError(null), [])
+
+  const loadData = useCallback(async () => {
+    try {
+      const [profile, skills, proposals, studentPeers] = await Promise.all([
+        profileService.getProfile(),
+        skillsService.getAll(),
+        proposalsService.getAll(),
+        studentsService.getPeers(),
+      ])
+
+      setState({ student: profile, skills, proposals })
+      setPeers(studentPeers)
+      setError(null)
+    } catch (loadError) {
+      setError(
+        getErrorMessage(
+          loadError,
+          'No se pudieron cargar los datos. Intenta nuevamente.',
+        ),
+      )
+    } finally {
+      setIsLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    // La carga inicial consulta los servicios simulados; los setState ocurren
+    // después del await, no de forma síncrona durante el render.
+    // oxlint-disable-next-line react/set-state-in-effect
+    void loadData()
+  }, [loadData])
+
+  const reloadData = useCallback(async () => {
+    setIsLoading(true)
+    await loadData()
+  }, [loadData])
+
   const students = useMemo(
-    () => [state.student, ...OTHER_STUDENTS],
-    [state.student],
+    () => [state.student, ...peers],
+    [state.student, peers],
   )
 
   const getStudent = useCallback(
@@ -83,68 +117,191 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
     [state.skills],
   )
 
-  const addSkill = useCallback((draft: SkillDraft) => {
-    const newSkill: Skill = {
-      ...draft,
-      id: makeId('sk'),
-      ownerId: CURRENT_STUDENT_ID,
-      createdAt: new Date().toISOString(),
-    }
-    setState((prev) => ({ ...prev, skills: [newSkill, ...prev.skills] }))
-  }, [])
-
-  const updateSkill = useCallback((id: string, draft: SkillDraft) => {
-    setState((prev) => ({
-      ...prev,
-      skills: prev.skills.map((skill) =>
-        skill.id === id ? { ...skill, ...draft } : skill,
-      ),
-    }))
-  }, [])
-
-  const deleteSkill = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      skills: prev.skills.filter((skill) => skill.id !== id),
-      proposals: prev.proposals.filter(
-        (proposal) =>
-          proposal.offeredSkillId !== id && proposal.requestedSkillId !== id,
-      ),
-    }))
-  }, [])
-
-  const createProposal = useCallback(
-    (requestedSkillId: string, draft: ProposalDraft) => {
-      const proposal: Proposal = {
-        id: makeId('pr'),
-        senderId: CURRENT_STUDENT_ID,
-        offeredSkillId: draft.offeredSkillId,
-        requestedSkillId,
-        message: draft.message,
-        status: 'Pendiente',
-        createdAt: new Date().toISOString(),
-      }
-      setState((prev) => ({ ...prev, proposals: [proposal, ...prev.proposals] }))
+  const handleActionError = useCallback(
+    (actionError: unknown, fallback: string) => {
+      const message = getErrorMessage(actionError, fallback)
+      setError(message)
+      notify(message, 'error')
     },
-    [],
+    [notify],
   )
 
-  const setProposalStatus = useCallback((id: string, status: ProposalStatus) => {
-    setState((prev) => ({
-      ...prev,
-      proposals: prev.proposals.map((proposal) =>
-        proposal.id === id ? { ...proposal, status } : proposal,
-      ),
-    }))
-  }, [])
+  const addSkill = useCallback(
+    async (draft: SkillDraft) => {
+      try {
+        const skill = await skillsService.create(draft)
+        setState((prev) => ({ ...prev, skills: [skill, ...prev.skills] }))
+        setError(null)
+        return true
+      } catch (actionError) {
+        handleActionError(
+          actionError,
+          'No se pudo publicar la habilidad. Intenta nuevamente.',
+        )
+        return false
+      }
+    },
+    [handleActionError],
+  )
 
-  const updateProfile = useCallback((draft: ProfileDraft) => {
-    setState((prev) => ({ ...prev, student: { ...prev.student, ...draft } }))
-  }, [])
+  const updateSkill = useCallback(
+    async (id: string, draft: SkillDraft) => {
+      try {
+        const updated = await skillsService.update(id, draft)
+        if (!updated) {
+          handleActionError(
+            null,
+            'La habilidad que intentas editar ya no existe.',
+          )
+          return false
+        }
 
-  const resetDemoData = useCallback(() => {
-    setState(initialState)
-  }, [])
+        setState((prev) => ({
+          ...prev,
+          skills: prev.skills.map((skill) =>
+            skill.id === id ? updated : skill,
+          ),
+        }))
+        setError(null)
+        return true
+      } catch (actionError) {
+        handleActionError(
+          actionError,
+          'No se pudo actualizar la habilidad. Intenta nuevamente.',
+        )
+        return false
+      }
+    },
+    [handleActionError],
+  )
+
+  const deleteSkill = useCallback(
+    async (id: string) => {
+      try {
+        const removed = await skillsService.remove(id)
+        if (!removed) {
+          handleActionError(
+            null,
+            'La habilidad que intentas eliminar ya no existe.',
+          )
+          return false
+        }
+
+        await proposalsService.removeBySkill(id)
+        setState((prev) => ({
+          ...prev,
+          skills: prev.skills.filter((skill) => skill.id !== id),
+          proposals: prev.proposals.filter(
+            (proposal) =>
+              proposal.offeredSkillId !== id &&
+              proposal.requestedSkillId !== id,
+          ),
+        }))
+        setError(null)
+        return true
+      } catch (actionError) {
+        handleActionError(
+          actionError,
+          'No se pudo eliminar la habilidad. Intenta nuevamente.',
+        )
+        return false
+      }
+    },
+    [handleActionError],
+  )
+
+  const createProposal = useCallback(
+    async (requestedSkillId: string, draft: ProposalDraft) => {
+      try {
+        const proposal = await proposalsService.create(
+          requestedSkillId,
+          draft,
+        )
+        setState((prev) => ({
+          ...prev,
+          proposals: [proposal, ...prev.proposals],
+        }))
+        setError(null)
+        return true
+      } catch (actionError) {
+        handleActionError(
+          actionError,
+          'No se pudo enviar la propuesta. Intenta nuevamente.',
+        )
+        return false
+      }
+    },
+    [handleActionError],
+  )
+
+  const setProposalStatus = useCallback(
+    async (id: string, status: ProposalStatus) => {
+      try {
+        const updated = await proposalsService.updateStatus(id, status)
+        if (!updated) {
+          handleActionError(
+            null,
+            'La propuesta que intentas actualizar ya no existe.',
+          )
+          return false
+        }
+
+        setState((prev) => ({
+          ...prev,
+          proposals: prev.proposals.map((proposal) =>
+            proposal.id === id ? updated : proposal,
+          ),
+        }))
+        setError(null)
+        return true
+      } catch (actionError) {
+        handleActionError(
+          actionError,
+          'No se pudo actualizar la propuesta. Intenta nuevamente.',
+        )
+        return false
+      }
+    },
+    [handleActionError],
+  )
+
+  const updateProfile = useCallback(
+    async (draft: ProfileDraft) => {
+      try {
+        const profile = await profileService.updateProfile(draft)
+        setState((prev) => ({ ...prev, student: profile }))
+        setError(null)
+        return true
+      } catch (actionError) {
+        handleActionError(
+          actionError,
+          'No se pudo actualizar el perfil. Intenta nuevamente.',
+        )
+        return false
+      }
+    },
+    [handleActionError],
+  )
+
+  const resetDemoData = useCallback(async () => {
+    try {
+      const [profile, skills, proposals] = await Promise.all([
+        profileService.reset(),
+        skillsService.reset(),
+        proposalsService.reset(),
+      ])
+
+      setState({ student: profile, skills, proposals })
+      setError(null)
+      return profile
+    } catch (actionError) {
+      handleActionError(
+        actionError,
+        'No se pudieron restablecer los datos de ejemplo.',
+      )
+      return null
+    }
+  }, [handleActionError])
 
   const value: SkillSwapContextValue = useMemo(
     () => ({
@@ -153,6 +310,8 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
       skills: state.skills,
       proposals: state.proposals,
       toast,
+      isLoading,
+      error,
       getStudent,
       getSkill,
       addSkill,
@@ -161,14 +320,18 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
       createProposal,
       setProposalStatus,
       updateProfile,
+      resetDemoData,
+      reloadData,
+      clearError,
       notify,
       dismissToast,
-      resetDemoData,
     }),
     [
       state,
       students,
       toast,
+      isLoading,
+      error,
       getStudent,
       getSkill,
       addSkill,
@@ -177,15 +340,24 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
       createProposal,
       setProposalStatus,
       updateProfile,
+      resetDemoData,
+      reloadData,
+      clearError,
       notify,
       dismissToast,
-      resetDemoData,
     ],
   )
 
   return (
     <SkillSwapContext.Provider value={value}>
-      {children}
+      {isLoading ? (
+        <div className="app-loading" role="status" aria-live="polite">
+          <span className="app-loading__spinner" aria-hidden="true" />
+          <p>Cargando SkillSwap…</p>
+        </div>
+      ) : (
+        children
+      )}
     </SkillSwapContext.Provider>
   )
 }

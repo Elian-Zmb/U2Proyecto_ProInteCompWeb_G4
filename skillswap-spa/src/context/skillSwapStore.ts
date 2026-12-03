@@ -17,17 +17,24 @@ export interface SkillSwapContextValue {
   skills: Skill[]
   proposals: Proposal[]
   toast: ToastMessage | null
+  isLoading: boolean
+  error: string | null
   getStudent: (id: string) => Student | undefined
   getSkill: (id: string) => Skill | undefined
-  addSkill: (draft: SkillDraft) => void
-  updateSkill: (id: string, draft: SkillDraft) => void
-  deleteSkill: (id: string) => void
-  createProposal: (requestedSkillId: string, draft: ProposalDraft) => void
-  setProposalStatus: (id: string, status: ProposalStatus) => void
-  updateProfile: (draft: ProfileDraft) => void
+  addSkill: (draft: SkillDraft) => Promise<boolean>
+  updateSkill: (id: string, draft: SkillDraft) => Promise<boolean>
+  deleteSkill: (id: string) => Promise<boolean>
+  createProposal: (
+    requestedSkillId: string,
+    draft: ProposalDraft,
+  ) => Promise<boolean>
+  setProposalStatus: (id: string, status: ProposalStatus) => Promise<boolean>
+  updateProfile: (draft: ProfileDraft) => Promise<boolean>
+  resetDemoData: () => Promise<Student | null>
+  reloadData: () => Promise<void>
+  clearError: () => void
   notify: (message: string, kind?: ToastKind) => void
   dismissToast: () => void
-  resetDemoData: () => void
 }
 
 export const SkillSwapContext = createContext<SkillSwapContextValue | null>(null)
