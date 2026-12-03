@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowRight, Info, Send } from 'lucide-react'
-import { useSkillSwap } from '../context/useSkillSwap'
-import type { ProposalDraft, Skill, Student } from '../types'
-import { FormField } from './FormField'
-import { Modal } from './Modal'
+import { useSkillSwap } from '../../context/useSkillSwap'
+import type { ProposalDraft, Skill, Student } from '../../types'
+import { Button } from '../ui/Button'
+import { FormField } from '../ui/FormField'
+import { Modal } from '../ui/Modal'
 
 interface ProposalFormModalProps {
-  open: boolean
+  isOpen: boolean
   targetSkill: Skill | null
   targetOwner: Student | undefined
   onClose: () => void
@@ -19,7 +20,7 @@ interface FormErrors {
 }
 
 export function ProposalFormModal({
-  open,
+  isOpen,
   targetSkill,
   targetOwner,
   onClose,
@@ -29,8 +30,7 @@ export function ProposalFormModal({
   const offeredSkills = skills.filter(
     (skill) => skill.ownerId === student.id && skill.type === 'Ofrecida',
   )
-  // La página remonta este modal con una clave distinta cada vez que se abre,
-  // así el formulario siempre parte limpio y con la primera opción válida.
+  // La página remonta este modal con una clave distinta cada vez que se abre.
   const [offeredSkillId, setOfferedSkillId] = useState(offeredSkills[0]?.id ?? '')
   const [message, setMessage] = useState('')
   const [errors, setErrors] = useState<FormErrors>({})
@@ -53,7 +53,7 @@ export function ProposalFormModal({
 
   return (
     <Modal
-      open={open}
+      isOpen={isOpen}
       title="Proponer intercambio"
       description="Elige qué habilidad tuya ofreces y escribe tu propuesta."
       onClose={onClose}
@@ -62,7 +62,10 @@ export function ProposalFormModal({
         <div className="exchange-summary" aria-label="Resumen del intercambio">
           <div>
             <span className="summary-label">Tú ofreces</span>
-            <strong>{offeredSkills.find((s) => s.id === offeredSkillId)?.name ?? 'Por seleccionar'}</strong>
+            <strong>
+              {offeredSkills.find((s) => s.id === offeredSkillId)?.name ??
+                'Por seleccionar'}
+            </strong>
           </div>
           <ArrowRight size={18} aria-hidden="true" />
           <div>
@@ -131,13 +134,12 @@ export function ProposalFormModal({
           </FormField>
 
           <div className="modal-footer">
-            <button type="button" className="button button--ghost" onClick={onClose}>
+            <Button variant="ghost" onClick={onClose}>
               Cancelar
-            </button>
-            <button type="submit" className="button button--primary">
-              <Send size={17} aria-hidden="true" />
-              Enviar propuesta
-            </button>
+            </Button>
+            <Button type="submit">
+              <Send size={17} aria-hidden="true" /> Enviar propuesta
+            </Button>
           </div>
         </form>
       )}

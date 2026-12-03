@@ -5,7 +5,10 @@ import {
   Trash2,
   UserRound,
 } from 'lucide-react'
-import type { Skill, Student } from '../types'
+import type { Skill, Student } from '../../types'
+import { Avatar } from '../ui/Avatar'
+import { Badge } from '../ui/Badge'
+import { Button } from '../ui/Button'
 
 interface SkillCardProps {
   skill: Skill
@@ -17,6 +20,7 @@ interface SkillCardProps {
   onDelete?: () => void
 }
 
+/** Misma tarjeta en dos contextos: explorar (proponer) y gestión (editar/borrar). */
 export function SkillCard({
   skill,
   owner,
@@ -26,22 +30,15 @@ export function SkillCard({
   onEdit,
   onDelete,
 }: SkillCardProps) {
-  const initials = owner.name
-    .split(' ')
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('')
-
   return (
     <article className="skill-card card" aria-labelledby={`skill-${skill.id}`}>
       <div className="skill-card-top">
-        <span
-          className={`type-badge type-badge--${skill.type.toLowerCase()}`}
-        >
-          <ArrowLeftRight size={13} aria-hidden="true" />
-          {skill.type}
-        </span>
-        {isOwn && <span className="own-badge">Tu habilidad</span>}
+        <Badge
+          label={skill.type}
+          variant={skill.type === 'Ofrecida' ? 'success' : 'primary'}
+          icon={<ArrowLeftRight size={13} aria-hidden="true" />}
+        />
+        {isOwn && <Badge label="Tu habilidad" variant="neutral" />}
       </div>
 
       <h3 id={`skill-${skill.id}`} className="skill-card-title">
@@ -49,20 +46,14 @@ export function SkillCard({
       </h3>
 
       <div className="pill-row">
-        <span className="pill">{skill.category}</span>
-        <span className="pill pill--level">Nivel {skill.level}</span>
+        <Badge label={skill.category} variant="primary" />
+        <Badge label={`Nivel ${skill.level}`} variant="neutral" />
       </div>
 
       <p className="skill-card-description">{skill.description}</p>
 
       <div className="skill-card-owner">
-        <span
-          className="avatar avatar--xs"
-          style={{ backgroundColor: owner.avatarColor }}
-          aria-hidden="true"
-        >
-          {initials}
-        </span>
+        <Avatar name={owner.name} color={owner.avatarColor} size="xs" />
         <span className="owner-info">
           <strong>{owner.name}</strong>
           <small>
@@ -81,28 +72,28 @@ export function SkillCard({
           })}
         </span>
         {mode === 'explore' && !isOwn && (
-          <button type="button" className="button button--primary button--sm" onClick={onPropose}>
+          <Button size="sm" onClick={onPropose}>
             Proponer intercambio
-          </button>
+          </Button>
         )}
         {mode === 'manage' && (
           <div className="card-actions">
-            <button
-              type="button"
-              className="button button--ghost button--sm"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={onEdit}
               aria-label={`Editar ${skill.name}`}
             >
               <Pencil size={15} aria-hidden="true" /> Editar
-            </button>
-            <button
-              type="button"
-              className="button button--danger-ghost button--sm"
+            </Button>
+            <Button
+              variant="dangerGhost"
+              size="sm"
               onClick={onDelete}
               aria-label={`Eliminar ${skill.name}`}
             >
               <Trash2 size={15} aria-hidden="true" /> Eliminar
-            </button>
+            </Button>
           </div>
         )}
       </div>

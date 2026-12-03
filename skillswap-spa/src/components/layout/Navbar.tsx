@@ -9,7 +9,9 @@ import {
   UserRound,
   X,
 } from 'lucide-react'
-import { useSkillSwap } from '../context/useSkillSwap'
+import { useSkillSwap } from '../../context/useSkillSwap'
+import { Avatar } from '../ui/Avatar'
+import { Button } from '../ui/Button'
 
 const NAV_ITEMS = [
   { to: '/explorar', label: 'Explorar', icon: Compass },
@@ -21,12 +23,6 @@ const NAV_ITEMS = [
 export function Navbar() {
   const { student } = useSkillSwap()
   const [menuOpen, setMenuOpen] = useState(false)
-
-  const initials = student.name
-    .split(' ')
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('')
 
   return (
     <header className="site-header">
@@ -40,8 +36,9 @@ export function Navbar() {
           </span>
         </NavLink>
 
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           className="menu-toggle"
           aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
           aria-expanded={menuOpen}
@@ -53,7 +50,7 @@ export function Navbar() {
           ) : (
             <Menu size={24} aria-hidden="true" />
           )}
-        </button>
+        </Button>
 
         <nav
           id="primary-navigation"
@@ -79,13 +76,7 @@ export function Navbar() {
         </nav>
 
         <div className="nav-user">
-          <span
-            className="avatar avatar--sm"
-            style={{ backgroundColor: student.avatarColor }}
-            aria-hidden="true"
-          >
-            {initials}
-          </span>
+          <Avatar name={student.name} color={student.avatarColor} size="sm" />
           <span className="nav-user-text">
             <strong>{student.name}</strong>
             <small>{student.career}</small>

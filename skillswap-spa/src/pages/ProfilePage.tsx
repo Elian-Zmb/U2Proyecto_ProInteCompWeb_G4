@@ -8,8 +8,12 @@ import {
   Save,
   UserRound,
 } from 'lucide-react'
-import { ConfirmDialog } from '../components/ConfirmDialog'
-import { FormField } from '../components/FormField'
+import { PageHeader } from '../components/layout/PageHeader'
+import { Avatar } from '../components/ui/Avatar'
+import { Badge } from '../components/ui/Badge'
+import { Button } from '../components/ui/Button'
+import { ConfirmDialog } from '../components/ui/ConfirmDialog'
+import { FormField } from '../components/ui/FormField'
 import { useSkillSwap } from '../context/useSkillSwap'
 import { initialState } from '../data/seed'
 import type { ProfileDraft } from '../types'
@@ -55,12 +59,17 @@ export function ProfilePage() {
   const [errors, setErrors] = useState<ProfileErrors>({})
   const [resetOpen, setResetOpen] = useState(false)
 
-  const mySkillsCount = skills.filter((skill) => skill.ownerId === student.id).length
+  const mySkillsCount = skills.filter(
+    (skill) => skill.ownerId === student.id,
+  ).length
   const myProposalsCount = proposals.filter(
     (proposal) => proposal.senderId === student.id,
   ).length
 
-  const setField = <K extends keyof ProfileForm>(field: K, value: ProfileForm[K]) => {
+  const setField = <K extends keyof ProfileForm>(
+    field: K,
+    value: ProfileForm[K],
+  ) => {
     setForm((prev) => ({ ...prev, [field]: value }))
     setErrors((prev) => ({ ...prev, [field]: undefined }))
   }
@@ -87,31 +96,24 @@ export function ProfilePage() {
     notify('Perfil actualizado correctamente.')
   }
 
-  const initials = student.name
-    .split(' ')
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('')
+  const discardChanges = () => {
+    setForm(toDraft(student))
+    setErrors({})
+  }
 
   return (
     <section className="page" aria-labelledby="profile-title">
-      <header className="page-header">
-        <div>
-          <span className="eyebrow">Mi cuenta</span>
-          <h1 id="profile-title">Mi perfil</h1>
-          <p>
-            Mantén tus datos actualizados para que tus compañeros puedan
-            conocerte mejor.
-          </p>
-        </div>
-        <button
-          type="button"
-          className="button button--ghost"
-          onClick={() => setResetOpen(true)}
-        >
-          <RotateCcw size={16} aria-hidden="true" /> Restablecer demo
-        </button>
-      </header>
+      <PageHeader
+        id="profile-title"
+        eyebrow="Mi cuenta"
+        title="Mi perfil"
+        description="Mantén tus datos actualizados para que tus compañeros puedan conocerte mejor."
+        action={
+          <Button variant="ghost" onClick={() => setResetOpen(true)}>
+            <RotateCcw size={16} aria-hidden="true" /> Restablecer demo
+          </Button>
+        }
+      />
 
       <div className="profile-layout">
         <form className="card profile-form" onSubmit={handleSubmit} noValidate>
@@ -120,7 +122,12 @@ export function ProfilePage() {
             Los cambios se aplican en toda la aplicación al guardar.
           </p>
 
-          <FormField id="profile-name" label="Nombre completo" required error={errors.name}>
+          <FormField
+            id="profile-name"
+            label="Nombre completo"
+            required
+            error={errors.name}
+          >
             <input
               id="profile-name"
               data-autofocus
@@ -132,7 +139,12 @@ export function ProfilePage() {
             />
           </FormField>
 
-          <FormField id="profile-email" label="Correo institucional" required error={errors.email}>
+          <FormField
+            id="profile-email"
+            label="Correo institucional"
+            required
+            error={errors.email}
+          >
             <input
               id="profile-email"
               type="email"
@@ -143,7 +155,12 @@ export function ProfilePage() {
             />
           </FormField>
 
-          <FormField id="profile-career" label="Carrera" required error={errors.career}>
+          <FormField
+            id="profile-career"
+            label="Carrera"
+            required
+            error={errors.career}
+          >
             <input
               id="profile-career"
               type="text"
@@ -186,31 +203,18 @@ export function ProfilePage() {
           </FormField>
 
           <div className="form-actions">
-            <button type="submit" className="button button--primary">
+            <Button type="submit">
               <Save size={17} aria-hidden="true" /> Guardar cambios
-            </button>
-            <button
-              type="button"
-              className="button button--ghost"
-              onClick={() => {
-                setForm(toDraft(student))
-                setErrors({})
-              }}
-            >
+            </Button>
+            <Button variant="ghost" onClick={discardChanges}>
               Descartar cambios
-            </button>
+            </Button>
           </div>
         </form>
 
         <aside className="profile-preview" aria-label="Vista previa del perfil">
           <div className="card profile-hero">
-            <span
-              className="avatar avatar--xl"
-              style={{ backgroundColor: student.avatarColor }}
-              aria-hidden="true"
-            >
-              {initials}
-            </span>
+            <Avatar name={student.name} color={student.avatarColor} size="xl" />
             <h2>{student.name}</h2>
             <span className="profile-career">
               <GraduationCap size={15} aria-hidden="true" /> {student.career}
@@ -222,9 +226,7 @@ export function ProfilePage() {
             <div className="interest-chips">
               {student.interests.length > 0 ? (
                 student.interests.map((interest) => (
-                  <span key={interest} className="pill">
-                    {interest}
-                  </span>
+                  <Badge key={interest} label={interest} variant="primary" />
                 ))
               ) : (
                 <span className="table-muted">Sin intereses registrados</span>
@@ -233,7 +235,9 @@ export function ProfilePage() {
           </div>
 
           <div className="card profile-stats">
-            <h3><UserRound size={17} aria-hidden="true" /> Actividad</h3>
+            <h3>
+              <UserRound size={17} aria-hidden="true" /> Actividad
+            </h3>
             <div className="profile-stat-row">
               <Layers size={18} aria-hidden="true" />
               <span>Mis habilidades</span>
@@ -249,7 +253,7 @@ export function ProfilePage() {
       </div>
 
       <ConfirmDialog
-        open={resetOpen}
+        isOpen={resetOpen}
         title="Restablecer datos de ejemplo"
         message="Se descartarán tus cambios y volverán los datos iniciales de SkillSwap. ¿Deseas continuar?"
         confirmLabel="Restablecer"

@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { Navbar } from './components/Navbar'
-import { Toast } from './components/Toast'
+import { Footer } from './components/layout/Footer'
+import { Navbar } from './components/layout/Navbar'
+import { Toast } from './components/layout/Toast'
 import { SkillSwapProvider } from './context/SkillSwapContext'
 import { ExplorePage } from './pages/ExplorePage'
 import { MySkillsPage } from './pages/MySkillsPage'
@@ -26,9 +27,7 @@ function App() {
             <Route path="*" element={<Navigate to="/explorar" replace />} />
           </Routes>
         </main>
-        <footer className="site-footer">
-          <p>SkillSwap · Plataforma de intercambio de conocimientos · Proyecto universitario</p>
-        </footer>
+        <Footer />
         <Toast />
       </div>
     </SkillSwapProvider>

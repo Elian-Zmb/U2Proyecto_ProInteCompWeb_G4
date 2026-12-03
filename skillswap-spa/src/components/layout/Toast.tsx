@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react'
-import { useSkillSwap } from '../context/useSkillSwap'
+import { useSkillSwap } from '../../context/useSkillSwap'
 
 const TOAST_ICONS = {
   success: CheckCircle2,

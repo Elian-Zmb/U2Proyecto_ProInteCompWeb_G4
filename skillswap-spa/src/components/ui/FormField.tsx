@@ -20,7 +20,7 @@ export function FormField({
   className = '',
 }: FormFieldProps) {
   return (
-    <div className={`form-field ${className}`}>
+    <div className={`form-field ${className}`.trim()}>
       <label htmlFor={id}>
         {label}
         {required && (

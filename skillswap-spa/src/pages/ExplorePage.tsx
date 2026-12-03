@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { Plus, RotateCcw, Search, SlidersHorizontal } from 'lucide-react'
-import { SkillCard } from '../components/SkillCard'
-import { ProposalFormModal } from '../components/ProposalFormModal'
+import { PageHeader } from '../components/layout/PageHeader'
+import { ProposalFormModal } from '../components/proposals/ProposalFormModal'
+import { SkillCard } from '../components/skills/SkillCard'
+import { Button } from '../components/ui/Button'
+import { EmptyState } from '../components/ui/EmptyState'
 import { useSkillSwap } from '../context/useSkillSwap'
 import {
   CATEGORIES,
@@ -20,6 +23,7 @@ type LevelFilter = Level | 'Todos'
 type TypeFilter = SkillType | 'Todas'
 
 export function ExplorePage() {
+  const navigate = useNavigate()
   const { skills, students, student, getStudent, createProposal, notify } =
     useSkillSwap()
   const [query, setQuery] = useState('')
@@ -46,7 +50,11 @@ export function ExplorePage() {
     })
   }, [skills, query, category, level, type, getStudent])
 
-  const hasFilters = Boolean(query) || category !== 'Todas' || level !== 'Todos' || type !== 'Todas'
+  const hasFilters =
+    Boolean(query) ||
+    category !== 'Todas' ||
+    level !== 'Todos' ||
+    type !== 'Todas'
 
   const clearFilters = () => {
     setQuery('')
@@ -64,19 +72,17 @@ export function ExplorePage() {
 
   return (
     <section className="page" aria-labelledby="explore-title">
-      <header className="page-header">
-        <div>
-          <span className="eyebrow">Comunidad SkillSwap</span>
-          <h1 id="explore-title">Explorar habilidades</h1>
-          <p>
-            Descubre lo que tus compañeros pueden enseñarte y lo que están
-            buscando aprender.
-          </p>
-        </div>
-        <Link to="/mis-habilidades" className="button button--primary">
-          <Plus size={17} aria-hidden="true" /> Publicar habilidad
-        </Link>
-      </header>
+      <PageHeader
+        id="explore-title"
+        eyebrow="Comunidad SkillSwap"
+        title="Explorar habilidades"
+        description="Descubre lo que tus compañeros pueden enseñarte y lo que están buscando aprender."
+        action={
+          <Button onClick={() => navigate('/mis-habilidades')}>
+            <Plus size={17} aria-hidden="true" /> Publicar habilidad
+          </Button>
+        }
+      />
 
       <div className="filter-panel card">
         <div className="search-box">
@@ -112,7 +118,9 @@ export function ExplorePage() {
             <select
               id="filter-category"
               value={category}
-              onChange={(event) => setCategory(event.target.value as CategoryFilter)}
+              onChange={(event) =>
+                setCategory(event.target.value as CategoryFilter)
+              }
             >
               <option value="Todas">Todas las categorías</option>
               {CATEGORIES.map((item) => (
@@ -137,20 +145,22 @@ export function ExplorePage() {
               ))}
             </select>
           </div>
-          <button
-            type="button"
-            className="button button--ghost filter-clear"
+          <Button
+            variant="ghost"
+            className="filter-clear"
             onClick={clearFilters}
             disabled={!hasFilters}
           >
             <RotateCcw size={15} aria-hidden="true" /> Limpiar
-          </button>
+          </Button>
         </div>
       </div>
 
       <div className="results-line" role="status">
         <strong>{filteredSkills.length}</strong>{' '}
-        {filteredSkills.length === 1 ? 'habilidad encontrada' : 'habilidades encontradas'}
+        {filteredSkills.length === 1
+          ? 'habilidad encontrada'
+          : 'habilidades encontradas'}
       </div>
 
       {filteredSkills.length > 0 ? (
@@ -166,21 +176,22 @@ export function ExplorePage() {
           ))}
         </div>
       ) : (
-        <div className="empty-state card">
-          <Search size={32} aria-hidden="true" />
-          <h2>No encontramos habilidades</h2>
-          <p>Prueba con otros filtros o busca una palabra clave diferente.</p>
-          <button type="button" className="button button--primary" onClick={clearFilters}>
-            Limpiar filtros
-          </button>
-        </div>
+        <EmptyState
+          icon={<Search size={32} aria-hidden="true" />}
+          title="No encontramos habilidades"
+          description="Prueba con otros filtros o busca una palabra clave diferente."
+          actionLabel="Limpiar filtros"
+          onAction={clearFilters}
+        />
       )}
 
       <ProposalFormModal
         key={selectedSkill?.id ?? 'closed'}
-        open={selectedSkill !== null}
+        isOpen={selectedSkill !== null}
         targetSkill={selectedSkill}
-        targetOwner={selectedSkill ? getStudent(selectedSkill.ownerId) : undefined}
+        targetOwner={
+          selectedSkill ? getStudent(selectedSkill.ownerId) : undefined
+        }
         onClose={() => setSelectedSkill(null)}
         onSave={handleProposalSave}
       />

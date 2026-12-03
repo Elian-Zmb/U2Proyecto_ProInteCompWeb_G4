@@ -49,6 +49,16 @@ export interface Proposal {
   createdAt: string
 }
 
+export type ProposalDirection = 'Enviadas' | 'Recibidas'
+
+/** Modelo de vista que usan las tarjetas y filas de propuestas. */
+export interface ProposalView {
+  proposal: Proposal
+  offered: Skill | undefined
+  requested: Skill | undefined
+  counterpart: Student | undefined
+}
+
 export interface AppState {
   student: Student
   skills: Skill[]

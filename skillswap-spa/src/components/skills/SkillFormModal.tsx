@@ -9,9 +9,10 @@ import {
   type Skill,
   type SkillDraft,
   type SkillType,
-} from '../types'
-import { FormField } from './FormField'
-import { Modal } from './Modal'
+} from '../../types'
+import { Button } from '../ui/Button'
+import { FormField } from '../ui/FormField'
+import { Modal } from '../ui/Modal'
 
 type FormState = Omit<SkillDraft, 'category' | 'level'> & {
   category: Category | ''
@@ -21,7 +22,7 @@ type FormState = Omit<SkillDraft, 'category' | 'level'> & {
 type FormErrors = Partial<Record<keyof FormState, string>>
 
 interface SkillFormModalProps {
-  open: boolean
+  isOpen: boolean
   skill: Skill | null
   defaultType: SkillType
   onClose: () => void
@@ -69,14 +70,13 @@ function validate(values: FormState): FormErrors {
 }
 
 export function SkillFormModal({
-  open,
+  isOpen,
   skill,
   defaultType,
   onClose,
   onSave,
 }: SkillFormModalProps) {
-  // El componente se remonta al abrirse (clave en la página), por lo que el
-  // estado inicial siempre corresponde a la habilidad que se está editando.
+  // La página remonta el modal al abrirlo, así el estado inicial es siempre el correcto.
   const [form, setForm] = useState<FormState>(() =>
     skill ? formFromSkill(skill) : emptyForm(defaultType),
   )
@@ -108,7 +108,7 @@ export function SkillFormModal({
 
   return (
     <Modal
-      open={open}
+      isOpen={isOpen}
       title={skill ? 'Editar habilidad' : 'Nueva habilidad'}
       description="Completa los datos para publicar tu habilidad en la comunidad."
       onClose={onClose}
@@ -206,13 +206,13 @@ export function SkillFormModal({
         </FormField>
 
         <div className="modal-footer">
-          <button type="button" className="button button--ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose}>
             Cancelar
-          </button>
-          <button type="submit" className="button button--primary">
+          </Button>
+          <Button type="submit">
             <Save size={17} aria-hidden="true" />
             {skill ? 'Guardar cambios' : 'Publicar habilidad'}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

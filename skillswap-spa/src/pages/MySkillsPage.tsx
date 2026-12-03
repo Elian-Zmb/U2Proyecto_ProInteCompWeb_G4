@@ -1,8 +1,12 @@
 import { useState } from 'react'
 import { Layers, Plus } from 'lucide-react'
-import { ConfirmDialog } from '../components/ConfirmDialog'
-import { SkillCard } from '../components/SkillCard'
-import { SkillFormModal } from '../components/SkillFormModal'
+import { PageHeader } from '../components/layout/PageHeader'
+import { SkillCard } from '../components/skills/SkillCard'
+import { SkillFormModal } from '../components/skills/SkillFormModal'
+import { Button } from '../components/ui/Button'
+import { ConfirmDialog } from '../components/ui/ConfirmDialog'
+import { EmptyState } from '../components/ui/EmptyState'
+import { Tabs } from '../components/ui/Tabs'
 import { useSkillSwap } from '../context/useSkillSwap'
 import type { Skill, SkillDraft, SkillType } from '../types'
 
@@ -29,11 +33,6 @@ export function MySkillsPage() {
     setFormOpen(true)
   }
 
-  const openEdit = (skill: Skill) => {
-    setEditing(skill)
-    setFormOpen(true)
-  }
-
   const handleSave = (draft: SkillDraft) => {
     if (editing) {
       updateSkill(editing.id, draft)
@@ -54,41 +53,41 @@ export function MySkillsPage() {
     setDeleting(null)
   }
 
+  const isOfferedTab = activeTab === 'Ofrecida'
+
   return (
     <section className="page" aria-labelledby="my-skills-title">
-      <header className="page-header">
-        <div>
-          <span className="eyebrow">Tu espacio</span>
-          <h1 id="my-skills-title">Mis habilidades</h1>
-          <p>
-            Administra lo que ofreces a la comunidad y lo que te gustaría
-            aprender. Los cambios se reflejan al instante en Explorar.
-          </p>
-        </div>
-        <button type="button" className="button button--primary" onClick={openCreate}>
-          <Plus size={17} aria-hidden="true" /> Agregar habilidad
-        </button>
-      </header>
+      <PageHeader
+        id="my-skills-title"
+        eyebrow="Tu espacio"
+        title="Mis habilidades"
+        description="Administra lo que ofreces a la comunidad y lo que te gustaría aprender. Los cambios se reflejan al instante en Explorar."
+        action={
+          <Button onClick={openCreate}>
+            <Plus size={17} aria-hidden="true" /> Agregar habilidad
+          </Button>
+        }
+      />
 
-      <div className="tabs" role="tablist" aria-label="Tipo de habilidades">
-        {(['Ofrecida', 'Solicitada'] as const).map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            id={`tab-${tab}`}
-            aria-selected={activeTab === tab}
-            aria-controls="panel-habilidades"
-            className={`tab ${activeTab === tab ? 'tab--active' : ''}`}
-            onClick={() => setActiveTab(tab)}
-          >
-            {tab === 'Ofrecida' ? 'Habilidades Ofrecidas' : 'Habilidades Solicitadas'}
-            <span className="tab-count">
-              {mySkills.filter((skill) => skill.type === tab).length}
-            </span>
-          </button>
-        ))}
-      </div>
+      <Tabs
+        ariaLabel="Tipo de habilidades"
+        activeId={activeTab}
+        onChange={setActiveTab}
+        items={[
+          {
+            id: 'Ofrecida',
+            label: 'Habilidades Ofrecidas',
+            count: mySkills.filter((skill) => skill.type === 'Ofrecida').length,
+            controls: 'panel-habilidades',
+          },
+          {
+            id: 'Solicitada',
+            label: 'Habilidades Solicitadas',
+            count: mySkills.filter((skill) => skill.type === 'Solicitada').length,
+            controls: 'panel-habilidades',
+          },
+        ]}
+      />
 
       <div
         id="panel-habilidades"
@@ -105,34 +104,36 @@ export function MySkillsPage() {
                 owner={getStudent(skill.ownerId) ?? student}
                 isOwn
                 mode="manage"
-                onEdit={() => openEdit(skill)}
+                onEdit={() => {
+                  setEditing(skill)
+                  setFormOpen(true)
+                }}
                 onDelete={() => setDeleting(skill)}
               />
             ))}
           </div>
         ) : (
-          <div className="empty-state card">
-            <Layers size={32} aria-hidden="true" />
-            <h2>
-              {activeTab === 'Ofrecida'
+          <EmptyState
+            icon={<Layers size={32} aria-hidden="true" />}
+            title={
+              isOfferedTab
                 ? 'Aún no ofreces habilidades'
-                : 'Aún no solicitaste habilidades'}
-            </h2>
-            <p>
-              {activeTab === 'Ofrecida'
+                : 'Aún no solicitaste habilidades'
+            }
+            description={
+              isOfferedTab
                 ? 'Comparte algo que sepas hacer y ayuda a otros estudiantes.'
-                : 'Publica lo que quieres aprender para encontrar un compañero de intercambio.'}
-            </p>
-            <button type="button" className="button button--primary" onClick={openCreate}>
-              <Plus size={16} aria-hidden="true" /> Agregar habilidad
-            </button>
-          </div>
+                : 'Publica lo que quieres aprender para encontrar un compañero de intercambio.'
+            }
+            actionLabel="Agregar habilidad"
+            onAction={openCreate}
+          />
         )}
       </div>
 
       <SkillFormModal
-        key={formOpen ? (editing?.id ?? `new-${activeTab}`) : 'closed'}
-        open={formOpen}
+        key={formOpen ? editing?.id ?? `new-${activeTab}` : 'closed'}
+        isOpen={formOpen}
         skill={editing}
         defaultType={activeTab}
         onClose={() => {
@@ -143,7 +144,7 @@ export function MySkillsPage() {
       />
 
       <ConfirmDialog
-        open={deleting !== null}
+        isOpen={deleting !== null}
         title="Eliminar habilidad"
         message={`¿Estás seguro de eliminar “${deleting?.name ?? ''}”? Las propuestas asociadas también se eliminarán.`}
         onClose={() => setDeleting(null)}

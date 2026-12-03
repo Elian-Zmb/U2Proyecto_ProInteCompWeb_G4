@@ -3,20 +3,20 @@ import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 
 interface ModalProps {
-  open: boolean
+  isOpen: boolean
   title: string
-  description?: string
   onClose: () => void
   children: ReactNode
+  description?: string
   size?: 'md' | 'lg'
 }
 
 export function Modal({
-  open,
+  isOpen,
   title,
-  description,
   onClose,
   children,
+  description,
   size = 'md',
 }: ModalProps) {
   const titleId = useId()
@@ -29,7 +29,7 @@ export function Modal({
   }, [onClose])
 
   useEffect(() => {
-    if (!open) return
+    if (!isOpen) return
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -41,9 +41,9 @@ export function Modal({
       document.body.style.overflow = previousOverflow
       document.removeEventListener('keydown', handleKeyDown)
     }
-  }, [open])
+  }, [isOpen])
 
-  if (!open) return null
+  if (!isOpen) return null
 
   return createPortal(
     <div

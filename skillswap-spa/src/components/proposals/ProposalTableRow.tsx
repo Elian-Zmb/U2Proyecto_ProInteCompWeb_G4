@@ -1,0 +1,46 @@
+import type {
+  ProposalDirection,
+  ProposalStatus,
+  ProposalView,
+} from '../../types'
+import { ProposalActions } from './ProposalActions'
+import { StatusBadge } from './StatusBadge'
+import { formatDate } from './format'
+
+interface ProposalTableRowProps {
+  view: ProposalView
+  direction: ProposalDirection
+  onStatusChange: (id: string, status: ProposalStatus) => void
+}
+
+export function ProposalTableRow({
+  view,
+  direction,
+  onStatusChange,
+}: ProposalTableRowProps) {
+  return (
+    <tr>
+      <td>
+        <strong>{view.offered?.name ?? 'Habilidad eliminada'}</strong>
+        {view.offered && <small>{view.offered.category}</small>}
+      </td>
+      <td>
+        <strong>{view.requested?.name ?? 'Habilidad eliminada'}</strong>
+        {view.requested && <small>{view.requested.category}</small>}
+      </td>
+      <td>{view.counterpart?.name ?? 'Estudiante'}</td>
+      <td className="message-cell">{view.proposal.message}</td>
+      <td>
+        <StatusBadge status={view.proposal.status} />
+      </td>
+      <td className="date-cell">{formatDate(view.proposal.createdAt)}</td>
+      <td>
+        <ProposalActions
+          view={view}
+          direction={direction}
+          onStatusChange={onStatusChange}
+        />
+      </td>
+    </tr>
+  )
+}

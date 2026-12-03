@@ -59,6 +59,12 @@
   color: var(--text-muted);
 }
 
+.page-header-action {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
 .eyebrow {
   display: inline-block;
   color: var(--primary);
@@ -337,45 +343,44 @@
   background: #fecaca;
 }
 
-.status-badge {
+/* El botón base de UI no debe hacer visible el menú en escritorio. */
+.menu-toggle {
+  display: none;
+}
+
+/* Badge base: una sola definición para tipos, categorías, estados e intereses. */
+.badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
   border-radius: 999px;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 700;
   white-space: nowrap;
 }
 
-.status-badge--pendiente {
-  background: var(--pending-soft);
-  color: var(--pending);
+.badge--primary {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
 }
 
-.status-badge--aceptada {
+.badge--success {
   background: var(--accepted-soft);
   color: var(--accepted);
 }
 
-.status-badge--rechazada {
+.badge--warning {
+  background: var(--pending-soft);
+  color: var(--pending);
+}
+
+.badge--danger {
   background: var(--rejected-soft);
   color: var(--rejected);
 }
 
-.pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--primary-soft);
-  color: var(--primary-dark);
-  font-size: 0.74rem;
-  font-weight: 650;
-  white-space: nowrap;
-}
-
-.pill--level {
+.badge--neutral {
   background: var(--surface-soft);
   color: var(--text-muted);
 }
@@ -477,35 +482,6 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-}
-
-.type-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
-.type-badge--ofrecida {
-  background: var(--accepted-soft);
-  color: var(--accepted);
-}
-
-.type-badge--solicitada {
-  background: var(--primary-soft);
-  color: var(--primary-dark);
-}
-
-.own-badge {
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: var(--surface-soft);
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  font-weight: 700;
 }
 
 .skill-card-title {
@@ -1075,7 +1051,8 @@
   border-color: var(--border-strong);
 }
 
-.filter-chip--active {
+.filter-chip--active,
+.filter-chip--active:hover {
   border-color: var(--primary);
   background: var(--primary-soft);
   color: var(--primary-dark);
