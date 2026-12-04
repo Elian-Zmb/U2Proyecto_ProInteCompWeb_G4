@@ -24,10 +24,7 @@ export interface SkillSwapContextValue {
   addSkill: (draft: SkillDraft) => Promise<boolean>
   updateSkill: (id: string, draft: SkillDraft) => Promise<boolean>
   deleteSkill: (id: string) => Promise<boolean>
-  createProposal: (
-    requestedSkillId: string,
-    draft: ProposalDraft,
-  ) => Promise<boolean>
+  createProposal: (draft: ProposalDraft) => Promise<boolean>
   setProposalStatus: (id: string, status: ProposalStatus) => Promise<boolean>
   updateProfile: (draft: ProfileDraft) => Promise<boolean>
   resetDemoData: () => Promise<Student | null>

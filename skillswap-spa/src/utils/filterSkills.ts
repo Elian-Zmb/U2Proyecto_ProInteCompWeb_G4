@@ -5,6 +5,8 @@ export interface SkillFilters {
   category: Category | 'Todas'
   level: Level | 'Todos'
   type: SkillType | 'Todas'
+  /** En Explorar se excluyen siempre las habilidades del estudiante actual. */
+  excludeOwnerId?: string
 }
 
 export function filterSkills(
@@ -15,6 +17,10 @@ export function filterSkills(
   const search = filters.query.trim().toLocaleLowerCase('es')
 
   return skills.filter((skill) => {
+    if (filters.excludeOwnerId && skill.ownerId === filters.excludeOwnerId) {
+      return false
+    }
+
     const ownerName = getOwnerName(skill.ownerId)
     const matchesSearch =
       !search ||

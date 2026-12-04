@@ -19,6 +19,15 @@ export function ProposalCard({
   direction,
   onStatusChange,
 }: ProposalCardProps) {
+  const offeredName =
+    view.proposal.offeredSkillName ??
+    view.offered?.name ??
+    'Habilidad eliminada'
+  const requestedName =
+    view.proposal.requestedSkillName ??
+    view.requested?.name ??
+    'Habilidad eliminada'
+
   return (
     <article className="proposal-card card">
       <div className="proposal-card-head">
@@ -29,13 +38,17 @@ export function ProposalCard({
       </div>
       <div className="exchange-line">
         <div>
-          <span className="summary-label">Ofreces</span>
-          <strong>{view.offered?.name ?? 'Habilidad eliminada'}</strong>
+          <span className="summary-label">
+            {direction === 'Enviadas' ? 'Ofreces' : 'Ofrece'}
+          </span>
+          <strong>{offeredName}</strong>
         </div>
         <span aria-hidden="true">⇄</span>
         <div>
-          <span className="summary-label">Solicitas</span>
-          <strong>{view.requested?.name ?? 'Habilidad eliminada'}</strong>
+          <span className="summary-label">
+            {direction === 'Enviadas' ? 'Solicitas' : 'Solicita'}
+          </span>
+          <strong>{requestedName}</strong>
         </div>
       </div>
       <p className="proposal-card-message">{view.proposal.message}</p>

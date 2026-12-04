@@ -211,12 +211,9 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
   )
 
   const createProposal = useCallback(
-    async (requestedSkillId: string, draft: ProposalDraft) => {
+    async (draft: ProposalDraft) => {
       try {
-        const proposal = await proposalsService.create(
-          requestedSkillId,
-          draft,
-        )
+        const proposal = await proposalsService.create(draft)
         setState((prev) => ({
           ...prev,
           proposals: [proposal, ...prev.proposals],

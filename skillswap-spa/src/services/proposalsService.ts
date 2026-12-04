@@ -16,16 +16,16 @@ export async function getAll(): Promise<Proposal[]> {
 }
 
 /** Crea una propuesta enviada por el estudiante actual. */
-export async function create(
-  requestedSkillId: string,
-  draft: ProposalDraft,
-): Promise<Proposal> {
+export async function create(draft: ProposalDraft): Promise<Proposal> {
   const proposals = await getAll()
   const proposal: Proposal = {
     id: makeProposalId(),
     senderId: CURRENT_STUDENT_ID,
     offeredSkillId: draft.offeredSkillId,
-    requestedSkillId,
+    requestedSkillId: draft.requestedSkillId,
+    offeredSkillName: draft.offeredSkillName,
+    requestedSkillName: draft.requestedSkillName,
+    counterpartId: draft.counterpartId,
     message: draft.message,
     status: 'Pendiente',
     createdAt: new Date().toISOString(),

@@ -8,7 +8,7 @@ export type SkillFormValues = Omit<SkillDraft, 'category' | 'level'> & {
 export type SkillFormErrors = Partial<Record<keyof SkillFormValues, string>>
 
 export interface ProposalFormValues {
-  offeredSkillId: string
+  skillId: string
   message: string
 }
 
@@ -46,11 +46,11 @@ export function validateSkillForm(values: SkillFormValues): SkillFormErrors {
 
 export function validateProposalForm(
   values: ProposalFormValues,
+  selectionError = 'Selecciona una habilidad para el intercambio.',
 ): ProposalFormErrors {
   const errors: ProposalFormErrors = {}
 
-  if (!values.offeredSkillId)
-    errors.offeredSkillId = 'Selecciona una habilidad tuya para ofrecer.'
+  if (!values.skillId) errors.skillId = selectionError
   if (!values.message.trim())
     errors.message = 'Escribe un mensaje o tu disponibilidad.'
   else if (values.message.trim().length < 10)

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Plus, RotateCcw, Search, SlidersHorizontal } from 'lucide-react'
 import { PageHeader } from '../components/layout/PageHeader'
 import { ProposalFormModal } from '../components/proposals/ProposalFormModal'
-import { SkillCard } from '../components/skills/SkillCard'
+import { StudentExploreCard } from '../components/skills/StudentExploreCard'
 import { Button } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
 import { useSkillSwap } from '../context/useSkillSwap'
@@ -18,6 +18,7 @@ import {
   type SkillType,
 } from '../types'
 import { filterSkills } from '../utils/filterSkills'
+import { groupSkillsByStudent } from '../utils/groupSkillsByStudent'
 
 type CategoryFilter = Category | 'Todas'
 type LevelFilter = Level | 'Todos'
@@ -25,8 +26,7 @@ type TypeFilter = SkillType | 'Todas'
 
 export function ExplorePage() {
   const navigate = useNavigate()
-  const { skills, students, student, getStudent, createProposal, notify } =
-    useSkillSwap()
+  const { skills, student, getStudent, createProposal, notify } = useSkillSwap()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<CategoryFilter>('Todas')
   const [level, setLevel] = useState<LevelFilter>('Todos')
@@ -37,10 +37,15 @@ export function ExplorePage() {
     () =>
       filterSkills(
         skills,
-        { query, category, level, type },
+        { query, category, level, type, excludeOwnerId: student.id },
         (ownerId) => getStudent(ownerId)?.name ?? '',
       ),
-    [skills, query, category, level, type, getStudent],
+    [skills, query, category, level, type, student.id, getStudent],
+  )
+
+  const studentGroups = useMemo(
+    () => groupSkillsByStudent(filteredSkills, getStudent),
+    [filteredSkills, getStudent],
   )
 
   const hasFilters =
@@ -57,9 +62,7 @@ export function ExplorePage() {
   }
 
   const handleProposalSave = async (draft: ProposalDraft) => {
-    if (!selectedSkill) return
-
-    const success = await createProposal(selectedSkill.id, draft)
+    const success = await createProposal(draft)
     if (!success) return
 
     notify('Propuesta enviada correctamente.')
@@ -153,21 +156,19 @@ export function ExplorePage() {
       </div>
 
       <div className="results-line" role="status">
+        <strong>{studentGroups.length}</strong>{' '}
+        {studentGroups.length === 1 ? 'estudiante' : 'estudiantes'} ·{' '}
         <strong>{filteredSkills.length}</strong>{' '}
-        {filteredSkills.length === 1
-          ? 'habilidad encontrada'
-          : 'habilidades encontradas'}
+        {filteredSkills.length === 1 ? 'habilidad' : 'habilidades'} encontradas
       </div>
 
-      {filteredSkills.length > 0 ? (
-        <div className="skill-grid">
-          {filteredSkills.map((skill) => (
-            <SkillCard
-              key={skill.id}
-              skill={skill}
-              owner={getStudent(skill.ownerId) ?? students[0]}
-              isOwn={skill.ownerId === student.id}
-              onPropose={() => setSelectedSkill(skill)}
+      {studentGroups.length > 0 ? (
+        <div className="student-explore-grid">
+          {studentGroups.map((group) => (
+            <StudentExploreCard
+              key={group.student.id}
+              group={group}
+              onPropose={setSelectedSkill}
             />
           ))}
         </div>

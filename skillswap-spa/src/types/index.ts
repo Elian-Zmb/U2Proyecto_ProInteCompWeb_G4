@@ -44,6 +44,12 @@ export interface Proposal {
   senderId: string
   offeredSkillId: string
   requestedSkillId: string
+  /** Nombre del tema que ofrece el remitente, guardado al crear la propuesta. */
+  offeredSkillName?: string
+  /** Nombre del tema que solicita el remitente, guardado al crear la propuesta. */
+  requestedSkillName?: string
+  /** Estudiante con quien se realiza el intercambio (independiente del dueño del registro). */
+  counterpartId?: string
   message: string
   status: ProposalStatus
   createdAt: string
@@ -72,6 +78,10 @@ export type SkillDraft = Pick<
 
 export interface ProposalDraft {
   offeredSkillId: string
+  requestedSkillId: string
+  offeredSkillName: string
+  requestedSkillName: string
+  counterpartId: string
   message: string
 }
 

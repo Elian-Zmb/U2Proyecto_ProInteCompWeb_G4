@@ -18,14 +18,23 @@ export function ProposalTableRow({
   direction,
   onStatusChange,
 }: ProposalTableRowProps) {
+  const offeredName =
+    view.proposal.offeredSkillName ??
+    view.offered?.name ??
+    'Habilidad eliminada'
+  const requestedName =
+    view.proposal.requestedSkillName ??
+    view.requested?.name ??
+    'Habilidad eliminada'
+
   return (
     <tr>
       <td>
-        <strong>{view.offered?.name ?? 'Habilidad eliminada'}</strong>
+        <strong>{offeredName}</strong>
         {view.offered && <small>{view.offered.category}</small>}
       </td>
       <td>
-        <strong>{view.requested?.name ?? 'Habilidad eliminada'}</strong>
+        <strong>{requestedName}</strong>
         {view.requested && <small>{view.requested.category}</small>}
       </td>
       <td>{view.counterpart?.name ?? 'Estudiante'}</td>

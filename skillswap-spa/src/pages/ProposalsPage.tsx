@@ -36,7 +36,7 @@ export function ProposalsPage() {
         const requested = getSkill(proposal.requestedSkillId)
         const counterpart =
           proposal.senderId === student.id
-            ? getStudent(requested?.ownerId ?? '')
+            ? getStudent(proposal.counterpartId ?? requested?.ownerId ?? '')
             : getStudent(proposal.senderId)
         return { proposal, offered, requested, counterpart }
       }),
@@ -47,7 +47,8 @@ export function ProposalsPage() {
   const received = allViews.filter(
     (view) =>
       view.proposal.senderId !== student.id &&
-      view.requested?.ownerId === student.id,
+      (view.proposal.counterpartId === student.id ||
+        view.requested?.ownerId === student.id),
   )
   const activeList = direction === 'Enviadas' ? sent : received
   const visibleList = activeList.filter(

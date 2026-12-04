@@ -50,21 +50,32 @@ describe('validateSkillForm', () => {
 })
 
 describe('validateProposalForm', () => {
-  it('reporta habilidad ofrecida y mensaje vacíos', () => {
+  it('reporta habilidad sin seleccionar y mensaje vacío', () => {
     const errors = validateProposalForm({
-      offeredSkillId: '',
+      skillId: '',
       message: '',
     })
 
-    expect(errors.offeredSkillId).toBe(
-      'Selecciona una habilidad tuya para ofrecer.',
+    expect(errors.skillId).toBe(
+      'Selecciona una habilidad para el intercambio.',
     )
     expect(errors.message).toBe('Escribe un mensaje o tu disponibilidad.')
   })
 
+  it('permite personalizar el mensaje de selección según la dirección', () => {
+    const errors = validateProposalForm(
+      { skillId: '', message: 'Mensaje suficientemente largo.' },
+      'Selecciona una habilidad tuya para ofrecer.',
+    )
+
+    expect(errors.skillId).toBe(
+      'Selecciona una habilidad tuya para ofrecer.',
+    )
+  })
+
   it('reporta mensaje demasiado corto', () => {
     const errors = validateProposalForm({
-      offeredSkillId: 'sk-1',
+      skillId: 'sk-1',
       message: 'Hola',
     })
 
@@ -73,7 +84,7 @@ describe('validateProposalForm', () => {
 
   it('acepta una propuesta válida', () => {
     const errors = validateProposalForm({
-      offeredSkillId: 'sk-1',
+      skillId: 'sk-1',
       message: 'Puedo ayudarte el martes por la tarde.',
     })
 

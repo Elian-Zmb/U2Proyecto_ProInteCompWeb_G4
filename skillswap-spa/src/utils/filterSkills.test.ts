@@ -101,4 +101,48 @@ describe('filterSkills', () => {
     expect(combined.map((skill) => skill.id)).toEqual(['sk-1'])
     expect(empty).toEqual([])
   })
+
+  it('excluye siempre las habilidades del estudiante actual', () => {
+    const result = filterSkills(
+      skills,
+      {
+        query: '',
+        category: 'Todas',
+        level: 'Todos',
+        type: 'Todas',
+        excludeOwnerId: 'u1',
+      },
+      getOwnerName,
+    )
+
+    expect(result.map((skill) => skill.id)).toEqual(['sk-2'])
+  })
+
+  it('combina la exclusión con búsqueda y filtros de tipo', () => {
+    const otherOffered = filterSkills(
+      skills,
+      {
+        query: 'React',
+        category: 'Programación',
+        level: 'Intermedio',
+        type: 'Ofrecida',
+        excludeOwnerId: 'u2',
+      },
+      getOwnerName,
+    )
+    const ownRequestedExcluded = filterSkills(
+      skills,
+      {
+        query: '',
+        category: 'Bases de Datos',
+        level: 'Todos',
+        type: 'Solicitada',
+        excludeOwnerId: 'u1',
+      },
+      getOwnerName,
+    )
+
+    expect(otherOffered.map((skill) => skill.id)).toEqual(['sk-1'])
+    expect(ownRequestedExcluded).toEqual([])
+  })
 })
