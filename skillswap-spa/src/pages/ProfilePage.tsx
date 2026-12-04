@@ -16,13 +16,13 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { FormField } from '../components/ui/FormField'
 import { useSkillSwap } from '../context/useSkillSwap'
 import type { ProfileDraft } from '../types'
+import {
+  validateProfileForm,
+  type ProfileFormErrors,
+  type ProfileFormValues,
+} from '../utils/validation'
 
-type ProfileForm = Omit<ProfileDraft, 'interests'> & { interests: string }
-type ProfileErrors = Partial<Record<keyof ProfileForm, string>>
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-function toDraft(student: ProfileDraft): ProfileForm {
+function toDraft(student: ProfileDraft): ProfileFormValues {
   return {
     name: student.name,
     email: student.email,
@@ -30,19 +30,6 @@ function toDraft(student: ProfileDraft): ProfileForm {
     interests: student.interests.join(', '),
     description: student.description,
   }
-}
-
-function validate(values: ProfileForm): ProfileErrors {
-  const errors: ProfileErrors = {}
-  if (!values.name.trim()) errors.name = 'El nombre es obligatorio.'
-  if (!values.email.trim()) errors.email = 'El correo institucional es obligatorio.'
-  else if (!EMAIL_PATTERN.test(values.email.trim()))
-    errors.email = 'Ingresa un correo válido, por ejemplo nombre@espe.edu.ec.'
-  if (!values.career.trim()) errors.career = 'La carrera es obligatoria.'
-  if (!values.description.trim()) errors.description = 'La descripción es obligatoria.'
-  else if (values.description.trim().length < 15)
-    errors.description = 'La descripción debe tener al menos 15 caracteres.'
-  return errors
 }
 
 export function ProfilePage() {
@@ -54,8 +41,8 @@ export function ProfilePage() {
     notify,
     resetDemoData,
   } = useSkillSwap()
-  const [form, setForm] = useState<ProfileForm>(() => toDraft(student))
-  const [errors, setErrors] = useState<ProfileErrors>({})
+  const [form, setForm] = useState<ProfileFormValues>(() => toDraft(student))
+  const [errors, setErrors] = useState<ProfileFormErrors>({})
   const [resetOpen, setResetOpen] = useState(false)
 
   const mySkillsCount = skills.filter(
@@ -65,9 +52,9 @@ export function ProfilePage() {
     (proposal) => proposal.senderId === student.id,
   ).length
 
-  const setField = <K extends keyof ProfileForm>(
+  const setField = <K extends keyof ProfileFormValues>(
     field: K,
-    value: ProfileForm[K],
+    value: ProfileFormValues[K],
   ) => {
     setForm((prev) => ({ ...prev, [field]: value }))
     setErrors((prev) => ({ ...prev, [field]: undefined }))
@@ -75,7 +62,7 @@ export function ProfilePage() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const nextErrors = validate(form)
+    const nextErrors = validateProfileForm(form)
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
 
@@ -138,6 +125,7 @@ export function ProfilePage() {
               onChange={(event) => setField('name', event.target.value)}
               placeholder="Tu nombre y apellido"
               aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? 'profile-name-error' : undefined}
             />
           </FormField>
 
@@ -154,6 +142,7 @@ export function ProfilePage() {
               onChange={(event) => setField('email', event.target.value)}
               placeholder="nombre@espe.edu.ec"
               aria-invalid={Boolean(errors.email)}
+              aria-describedby={errors.email ? 'profile-email-error' : undefined}
             />
           </FormField>
 
@@ -170,6 +159,9 @@ export function ProfilePage() {
               onChange={(event) => setField('career', event.target.value)}
               placeholder="Ej. Ingeniería de Sistemas"
               aria-invalid={Boolean(errors.career)}
+              aria-describedby={
+                errors.career ? 'profile-career-error' : undefined
+              }
             />
           </FormField>
 
@@ -201,6 +193,9 @@ export function ProfilePage() {
               onChange={(event) => setField('description', event.target.value)}
               placeholder="Cuéntanos sobre ti y qué te gusta aprender..."
               aria-invalid={Boolean(errors.description)}
+              aria-describedby={
+                errors.description ? 'profile-description-error' : undefined
+              }
             />
           </FormField>
 

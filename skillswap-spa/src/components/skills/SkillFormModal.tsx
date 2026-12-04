@@ -10,16 +10,14 @@ import {
   type SkillDraft,
   type SkillType,
 } from '../../types'
+import {
+  validateSkillForm,
+  type SkillFormErrors,
+  type SkillFormValues,
+} from '../../utils/validation'
 import { Button } from '../ui/Button'
 import { FormField } from '../ui/FormField'
 import { Modal } from '../ui/Modal'
-
-type FormState = Omit<SkillDraft, 'category' | 'level'> & {
-  category: Category | ''
-  level: Level | ''
-}
-
-type FormErrors = Partial<Record<keyof FormState, string>>
 
 interface SkillFormModalProps {
   isOpen: boolean
@@ -29,7 +27,7 @@ interface SkillFormModalProps {
   onSave: (draft: SkillDraft) => void
 }
 
-function emptyForm(defaultType: SkillType): FormState {
+function emptyForm(defaultType: SkillType): SkillFormValues {
   return {
     name: '',
     category: '',
@@ -39,7 +37,7 @@ function emptyForm(defaultType: SkillType): FormState {
   }
 }
 
-function formFromSkill(skill: Skill): FormState {
+function formFromSkill(skill: Skill): SkillFormValues {
   return {
     name: skill.name,
     category: skill.category,
@@ -47,26 +45,6 @@ function formFromSkill(skill: Skill): FormState {
     type: skill.type,
     description: skill.description,
   }
-}
-
-function validate(values: FormState): FormErrors {
-  const errors: FormErrors = {}
-  const name = values.name.trim()
-  const description = values.description.trim()
-
-  if (!name) errors.name = 'El nombre de la habilidad es obligatorio.'
-  else if (name.length < 3)
-    errors.name = 'El nombre debe tener al menos 3 caracteres.'
-
-  if (!values.category) errors.category = 'Selecciona una categoría.'
-  if (!values.level) errors.level = 'Selecciona un nivel.'
-  if (!values.type) errors.type = 'Selecciona el tipo de habilidad.'
-
-  if (!description) errors.description = 'La descripción es obligatoria.'
-  else if (description.length < 15)
-    errors.description = 'La descripción debe tener al menos 15 caracteres.'
-
-  return errors
 }
 
 export function SkillFormModal({
@@ -77,23 +55,29 @@ export function SkillFormModal({
   onSave,
 }: SkillFormModalProps) {
   // La página remonta el modal al abrirlo, así el estado inicial es siempre el correcto.
-  const [form, setForm] = useState<FormState>(() =>
+  const [form, setForm] = useState<SkillFormValues>(() =>
     skill ? formFromSkill(skill) : emptyForm(defaultType),
   )
-  const [errors, setErrors] = useState<FormErrors>({})
+  const [errors, setErrors] = useState<SkillFormErrors>({})
 
-  const setField = <K extends keyof FormState>(field: K, value: FormState[K]) => {
+  const setField = <K extends keyof SkillFormValues>(
+    field: K,
+    value: SkillFormValues[K],
+  ) => {
     setForm((prev) => ({ ...prev, [field]: value }))
     setErrors((prev) => ({ ...prev, [field]: undefined }))
   }
 
-  const handleBlur = (field: keyof FormState) => {
-    setErrors((prev) => ({ ...prev, [field]: validate(form)[field] }))
+  const handleBlur = (field: keyof SkillFormValues) => {
+    setErrors((prev) => ({
+      ...prev,
+      [field]: validateSkillForm(form)[field],
+    }))
   }
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const nextErrors = validate(form)
+    const nextErrors = validateSkillForm(form)
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
 
@@ -133,8 +117,11 @@ export function SkillFormModal({
             <select
               id="skill-type"
               value={form.type}
-              onChange={(event) => setField('type', event.target.value as SkillType)}
+              onChange={(event) =>
+                setField('type', event.target.value as SkillType)
+              }
               aria-invalid={Boolean(errors.type)}
+              aria-describedby={errors.type ? 'skill-type-error' : undefined}
             >
               {SKILL_TYPES.map((type) => (
                 <option key={type} value={type}>
@@ -148,9 +135,14 @@ export function SkillFormModal({
             <select
               id="skill-category"
               value={form.category}
-              onChange={(event) => setField('category', event.target.value as Category | '')}
+              onChange={(event) =>
+                setField('category', event.target.value as Category | '')
+              }
               onBlur={() => handleBlur('category')}
               aria-invalid={Boolean(errors.category)}
+              aria-describedby={
+                errors.category ? 'skill-category-error' : undefined
+              }
             >
               <option value="" disabled>
                 Selecciona una categoría
@@ -171,6 +163,7 @@ export function SkillFormModal({
             role="radiogroup"
             aria-label="Nivel de la habilidad"
             aria-invalid={Boolean(errors.level)}
+            aria-describedby={errors.level ? 'skill-level-error' : undefined}
           >
             {LEVELS.map((level) => (
               <button
@@ -202,6 +195,9 @@ export function SkillFormModal({
             onBlur={() => handleBlur('description')}
             placeholder="Cuéntanos los detalles de esta habilidad..."
             aria-invalid={Boolean(errors.description)}
+            aria-describedby={
+              errors.description ? 'skill-description-error' : undefined
+            }
           />
         </FormField>
 

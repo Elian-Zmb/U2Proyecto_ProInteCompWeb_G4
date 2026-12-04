@@ -2,6 +2,10 @@ import { useState, type FormEvent } from 'react'
 import { ArrowRight, Info, Send } from 'lucide-react'
 import { useSkillSwap } from '../../context/useSkillSwap'
 import type { ProposalDraft, Skill, Student } from '../../types'
+import {
+  validateProposalForm,
+  type ProposalFormErrors,
+} from '../../utils/validation'
 import { Button } from '../ui/Button'
 import { FormField } from '../ui/FormField'
 import { Modal } from '../ui/Modal'
@@ -12,11 +16,6 @@ interface ProposalFormModalProps {
   targetOwner: Student | undefined
   onClose: () => void
   onSave: (draft: ProposalDraft) => void
-}
-
-interface FormErrors {
-  offeredSkillId?: string
-  message?: string
 }
 
 export function ProposalFormModal({
@@ -31,20 +30,15 @@ export function ProposalFormModal({
     (skill) => skill.ownerId === student.id && skill.type === 'Ofrecida',
   )
   // La página remonta este modal con una clave distinta cada vez que se abre.
-  const [offeredSkillId, setOfferedSkillId] = useState(offeredSkills[0]?.id ?? '')
+  const [offeredSkillId, setOfferedSkillId] = useState(
+    offeredSkills[0]?.id ?? '',
+  )
   const [message, setMessage] = useState('')
-  const [errors, setErrors] = useState<FormErrors>({})
+  const [errors, setErrors] = useState<ProposalFormErrors>({})
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const nextErrors: FormErrors = {}
-    if (!offeredSkillId)
-      nextErrors.offeredSkillId = 'Selecciona una habilidad tuya para ofrecer.'
-    if (!message.trim())
-      nextErrors.message = 'Escribe un mensaje o tu disponibilidad.'
-    else if (message.trim().length < 10)
-      nextErrors.message = 'El mensaje debe tener al menos 10 caracteres.'
-
+    const nextErrors = validateProposalForm({ offeredSkillId, message })
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
 
@@ -101,6 +95,9 @@ export function ProposalFormModal({
                 setErrors((prev) => ({ ...prev, offeredSkillId: undefined }))
               }}
               aria-invalid={Boolean(errors.offeredSkillId)}
+              aria-describedby={
+                errors.offeredSkillId ? 'proposal-skill-error' : undefined
+              }
             >
               <option value="" disabled>
                 Selecciona una habilidad
@@ -130,6 +127,9 @@ export function ProposalFormModal({
               }}
               placeholder="Hola, me gustaría intercambiar... Estoy disponible el martes por la tarde."
               aria-invalid={Boolean(errors.message)}
+              aria-describedby={
+                errors.message ? 'proposal-message-error' : undefined
+              }
             />
           </FormField>
 

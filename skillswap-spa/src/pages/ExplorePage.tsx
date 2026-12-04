@@ -17,6 +17,7 @@ import {
   type Skill,
   type SkillType,
 } from '../types'
+import { filterSkills } from '../utils/filterSkills'
 
 type CategoryFilter = Category | 'Todas'
 type LevelFilter = Level | 'Todos'
@@ -32,23 +33,15 @@ export function ExplorePage() {
   const [type, setType] = useState<TypeFilter>('Todas')
   const [selectedSkill, setSelectedSkill] = useState<Skill | null>(null)
 
-  const filteredSkills = useMemo(() => {
-    const search = query.trim().toLocaleLowerCase('es')
-    return skills.filter((skill) => {
-      const ownerName = getStudent(skill.ownerId)?.name ?? ''
-      const matchesSearch =
-        !search ||
-        [skill.name, skill.description, skill.category, ownerName].some((value) =>
-          value.toLocaleLowerCase('es').includes(search),
-        )
-      return (
-        matchesSearch &&
-        (category === 'Todas' || skill.category === category) &&
-        (level === 'Todos' || skill.level === level) &&
-        (type === 'Todas' || skill.type === type)
-      )
-    })
-  }, [skills, query, category, level, type, getStudent])
+  const filteredSkills = useMemo(
+    () =>
+      filterSkills(
+        skills,
+        { query, category, level, type },
+        (ownerId) => getStudent(ownerId)?.name ?? '',
+      ),
+    [skills, query, category, level, type, getStudent],
+  )
 
   const hasFilters =
     Boolean(query) ||

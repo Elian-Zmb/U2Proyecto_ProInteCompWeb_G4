@@ -30,11 +30,13 @@ El estado de la aplicación se administra con **Context API** y una **capa de se
 | React | Construcción de la interfaz mediante componentes |
 | TypeScript | Tipado estático de modelos, props y estado |
 | Vite | Entorno de desarrollo y compilación |
-| React Router | Navegación entre las vistas de la SPA |
+| React Router | Navegación entre las vistas de la SPA (HashRouter para GitHub Pages) |
 | Lucide React | Iconografía de la interfaz |
 | Context API + servicios | Estado global y contrato asíncrono de datos |
 | localStorage | Persistencia local de los datos simulados |
+| Vitest + Testing Library | Pruebas unitarias y de interacción |
 | Oxlint | Análisis estático del código |
+| GitHub Actions | Integración continua y despliegue automatizado |
 
 ---
 
@@ -77,14 +79,17 @@ skillswap-spa/
 │   ├── data/                  # Datos iniciales simulados (solo los usan los servicios)
 │   ├── services/              # Acceso a datos: storage, skills, proposals, profile
 │   ├── context/               # Estado global, carga, errores y consumo de servicios
+│   ├── utils/                 # Validaciones y filtros reutilizables y testeables
 │   ├── components/
 │   │   ├── ui/                # Componentes base reutilizables
 │   │   ├── layout/            # Navbar, PageHeader, Toast y Footer
 │   │   ├── skills/            # SkillCard y formulario de habilidades
 │   │   └── proposals/         # Componentes del dominio de propuestas
 │   ├── pages/                 # ExplorePage, MySkillsPage, ProposalsPage y ProfilePage
+│   ├── test/                  # Configuración global de pruebas
 │   ├── App.tsx                # Composición de rutas y layout
 │   └── App.css                # Estilos globales y responsive
+├── .github/workflows/         # CI/CD con GitHub Actions (en la raíz del repo)
 └── package.json
 ```
 
@@ -167,6 +172,59 @@ Las acciones `addSkill`, `updateSkill`, `deleteSkill`, `createProposal`, `setPro
 
 ---
 
+### Parte D – Pruebas básicas y calidad
+
+Se incorporó una suite de pruebas automatizadas con **Vitest** y **Testing Library**, configurada con entorno `jsdom`, `globals: true` y setup en `src/test/setup.ts`.
+
+#### Pruebas implementadas
+
+| Archivo | Tipo | Cobertura |
+|---|---|---|
+| `src/utils/validation.test.ts` | Unitaria | Validaciones de formularios de habilidad, propuesta y perfil: campos vacíos, longitudes mínimas, correo inválido y casos válidos |
+| `src/utils/filterSkills.test.ts` | Unitaria | Búsqueda y filtrado por texto, categoría, nivel y tipo; combinaciones de filtros y resultado vacío |
+| `src/components/skills/SkillCard.test.tsx` | Componente | Renderizado en modo `explore` y `manage`, datos visibles y callbacks `onPropose`, `onEdit`, `onDelete` |
+| `src/components/skills/SkillFormModal.test.tsx` | Interacción UI | Envío inválido muestra errores visibles y no ejecuta `onSave`; envío válido dispara el guardado con los datos limpios |
+
+#### Cómo ejecutar las pruebas
+
+```bash
+cd skillswap-spa
+npm run test
+```
+
+Para modo observador durante el desarrollo:
+
+```bash
+npm run test:watch
+```
+
+#### Mejoras de accesibilidad aplicadas
+
+- **Semántica HTML:** uso consistente de `<header>`, `<nav>`, `<main>`, `<section>`, `<article>`, `<footer>` y jerarquía lógica de encabezados `<h1>`–`<h3>`.
+- **Navegación y controles:** `aria-label` en controles con ícono, `aria-expanded` y `aria-controls` en el menú hamburguesa, y `aria-label` en la navegación principal.
+- **Modales:** `Modal` implementa `role="dialog"`, `aria-modal="true"`, `aria-labelledby` y `aria-describedby`.
+- **Formularios:** asociación correcta `label htmlFor`/`id`, `aria-invalid` y `aria-describedby` en campos con error.
+- **Mensajes de estado:** errores de campo con `role="alert"`, banner global con `role="alert"` y notificaciones `Toast` con `aria-live="polite"`.
+
+### Parte E – Despliegue automatizado
+
+La aplicación se despliega automáticamente en **GitHub Pages** mediante un flujo de CI/CD definido en `.github/workflows/deploy.yml`.
+
+#### Flujo de GitHub Actions
+
+- **Disparadores:** `push` a `main` y ejecución manual con `workflow_dispatch`.
+- **Job `build-and-test`:** ejecuta en `./skillswap-spa` con Node 20 y caché de npm; corre `npm ci`, `npm run lint`, `npm run test`, `npm run build`; configura Pages y sube `skillswap-spa/dist` con `actions/upload-pages-artifact@v3`.
+- **Job `deploy`:** depende de `build-and-test`, usa permisos `pages: write` e `id-token: write`, y publica con `actions/deploy-pages@v4`.
+
+#### Configuración para producción
+
+- Vite usa `base: process.env.GITHUB_ACTIONS ? '/U2Proyecto_ProInteCompWeb_G4/' : '/'`.
+- La SPA usa `HashRouter` para evitar errores 404 al recargar rutas en GitHub Pages.
+
+**Enlace de producción:** [https://elian-zmb.github.io/U2Proyecto_ProInteCompWeb_G4/](https://elian-zmb.github.io/U2Proyecto_ProInteCompWeb_G4/)
+
+---
+
 ## Instalación y ejecución local
 
 ### Requisitos previos
@@ -208,6 +266,12 @@ npm run build
 npm run lint
 ```
 
+### Ejecutar pruebas automatizadas
+
+```bash
+npm run test
+```
+
 ### Vista previa de la compilación (opcional)
 
 ```bash
@@ -220,10 +284,13 @@ npm run preview
 
 - La aplicación compila correctamente con `npm run build`.
 - El análisis estático finaliza sin errores ni advertencias con `npm run lint`.
+- Las pruebas automatizadas pasan con `npm run test` (4 archivos, 16 pruebas).
 - Las cuatro vistas fueron verificadas en navegador sin errores de consola.
 - El CRUD, las propuestas y el perfil funcionan a través de la capa de servicios, con persistencia por dominio en `localStorage`.
 - El restablecimiento de datos de ejemplo limpia las claves persistidas y recupera los datos simulados iniciales.
+- Se aplicaron mejoras de semántica HTML y accesibilidad (ARIA, labels, roles y estados de error).
 - El diseño responsive fue comprobado en 360 px, 768 px y 1366 px.
+- El flujo de GitHub Actions compila, ejecuta lint, ejecuta pruebas y despliega la SPA en GitHub Pages.
 
 ---
 
