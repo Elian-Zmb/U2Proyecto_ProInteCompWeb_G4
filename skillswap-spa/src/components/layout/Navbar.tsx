@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 import {
   ArrowLeftRight,
   Compass,
   Layers,
+  LogOut,
   Menu,
   Send,
   UserRound,
@@ -21,8 +22,15 @@ const NAV_ITEMS = [
 ] as const
 
 export function Navbar() {
-  const { student } = useSkillSwap()
+  const navigate = useNavigate()
+  const { student, logout } = useSkillSwap()
   const [menuOpen, setMenuOpen] = useState(false)
+
+  const handleLogout = async () => {
+    setMenuOpen(false)
+    await logout()
+    navigate('/login', { replace: true })
+  }
 
   return (
     <header className="site-header">
@@ -81,6 +89,16 @@ export function Navbar() {
             <strong>{student.name}</strong>
             <small>{student.career}</small>
           </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="nav-logout-btn"
+            onClick={() => void handleLogout()}
+            aria-label="Cerrar sesión"
+          >
+            <LogOut size={16} aria-hidden="true" />
+            <span className="nav-logout-label">Cerrar sesión</span>
+          </Button>
         </div>
       </div>
     </header>

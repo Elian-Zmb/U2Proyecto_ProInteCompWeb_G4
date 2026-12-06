@@ -22,6 +22,7 @@ export interface Student {
   id: string
   name: string
   email: string
+  password: string
   career: string
   interests: string[]
   description: string
@@ -89,6 +90,16 @@ export type ProfileDraft = Pick<
   Student,
   'name' | 'email' | 'career' | 'interests' | 'description'
 >
+
+export interface LoginDraft {
+  email: string
+  password: string
+}
+
+export interface PasswordChangeDraft {
+  currentPassword: string
+  newPassword: string
+}
 
 export type ToastKind = 'success' | 'error' | 'info'
 

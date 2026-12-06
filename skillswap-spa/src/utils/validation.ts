@@ -22,6 +22,21 @@ export type ProfileFormValues = Omit<ProfileDraft, 'interests'> & {
 
 export type ProfileFormErrors = Partial<Record<keyof ProfileFormValues, string>>
 
+export interface LoginFormValues {
+  email: string
+  password: string
+}
+
+export type LoginFormErrors = Partial<Record<keyof LoginFormValues, string>>
+
+export interface PasswordFormValues {
+  currentPassword: string
+  newPassword: string
+  confirmPassword: string
+}
+
+export type PasswordFormErrors = Partial<Record<keyof PasswordFormValues, string>>
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function validateSkillForm(values: SkillFormValues): SkillFormErrors {
@@ -74,6 +89,46 @@ export function validateProfileForm(
     errors.description = 'La descripción es obligatoria.'
   else if (values.description.trim().length < 15)
     errors.description = 'La descripción debe tener al menos 15 caracteres.'
+
+  return errors
+}
+
+export function validateLoginForm(values: LoginFormValues): LoginFormErrors {
+  const errors: LoginFormErrors = {}
+  const email = values.email.trim()
+
+  if (!email) errors.email = 'El correo institucional es obligatorio.'
+  else if (!EMAIL_PATTERN.test(email))
+    errors.email = 'Ingresa un correo válido, por ejemplo nombre@espe.edu.ec.'
+
+  if (!values.password.trim())
+    errors.password = 'La contraseña es obligatoria.'
+
+  return errors
+}
+
+export function validatePasswordForm(
+  values: PasswordFormValues,
+): PasswordFormErrors {
+  const errors: PasswordFormErrors = {}
+
+  if (!values.currentPassword.trim())
+    errors.currentPassword = 'Ingresa tu contraseña actual.'
+
+  if (!values.newPassword.trim())
+    errors.newPassword = 'Ingresa una nueva contraseña.'
+  else if (values.newPassword.length < 6)
+    errors.newPassword = 'La nueva contraseña debe tener al menos 6 caracteres.'
+  else if (
+    values.currentPassword &&
+    values.newPassword === values.currentPassword
+  )
+    errors.newPassword = 'La nueva contraseña debe ser distinta a la actual.'
+
+  if (!values.confirmPassword.trim())
+    errors.confirmPassword = 'Confirma la nueva contraseña.'
+  else if (values.confirmPassword !== values.newPassword)
+    errors.confirmPassword = 'Las contraseñas no coinciden.'
 
   return errors
 }

@@ -12,6 +12,8 @@ import type {
 } from '../types'
 
 export interface SkillSwapContextValue {
+  currentUser: Student | null
+  isAuthenticated: boolean
   student: Student
   students: Student[]
   skills: Skill[]
@@ -21,6 +23,13 @@ export interface SkillSwapContextValue {
   error: string | null
   getStudent: (id: string) => Student | undefined
   getSkill: (id: string) => Skill | undefined
+  login: (email: string, password: string) => Promise<boolean>
+  loginWithStudentId: (studentId: string) => Promise<boolean>
+  logout: () => Promise<void>
+  changePassword: (
+    currentPassword: string,
+    newPassword: string,
+  ) => Promise<boolean>
   addSkill: (draft: SkillDraft) => Promise<boolean>
   updateSkill: (id: string, draft: SkillDraft) => Promise<boolean>
   deleteSkill: (id: string) => Promise<boolean>

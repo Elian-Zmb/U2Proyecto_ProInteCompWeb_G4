@@ -5,6 +5,7 @@
  * el estado global (src/context) es el único consumidor de estos módulos.
  */
 
+export * as authService from './authService'
 export * as storageService from './storageService'
 export * as skillsService from './skillsService'
 export * as proposalsService from './proposalsService'

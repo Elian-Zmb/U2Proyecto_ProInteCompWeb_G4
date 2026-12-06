@@ -9,6 +9,8 @@
 
 export const STORAGE_KEYS = {
   profile: 'skillswap:profile:v1',
+  students: 'skillswap:students:v1',
+  session: 'skillswap:session:v1',
   skills: 'skillswap:skills:v1',
   proposals: 'skillswap:proposals:v1',
 } as const

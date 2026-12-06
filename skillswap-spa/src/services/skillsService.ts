@@ -1,4 +1,4 @@
-import { CURRENT_STUDENT_ID, initialSkills } from '../data/seed'
+import { initialSkills } from '../data/seed'
 import type { Skill, SkillDraft } from '../types'
 import { getItem, removeItem, setItem, STORAGE_KEYS } from './storageService'
 
@@ -15,13 +15,16 @@ export async function getAll(): Promise<Skill[]> {
   return getItem<Skill[]>(STORAGE_KEYS.skills, clone(initialSkills))
 }
 
-/** Crea una habilidad del estudiante actual y la persiste. */
-export async function create(draft: SkillDraft): Promise<Skill> {
+/** Crea una habilidad para el estudiante indicado y la persiste. */
+export async function create(
+  draft: SkillDraft,
+  ownerId: string,
+): Promise<Skill> {
   const skills = await getAll()
   const skill: Skill = {
     ...draft,
     id: makeSkillId(),
-    ownerId: CURRENT_STUDENT_ID,
+    ownerId,
     createdAt: new Date().toISOString(),
   }
 

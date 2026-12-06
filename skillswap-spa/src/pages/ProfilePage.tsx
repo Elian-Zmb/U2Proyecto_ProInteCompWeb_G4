@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import {
   ArrowLeftRight,
   GraduationCap,
+  KeyRound,
   Layers,
   Mail,
   RotateCcw,
@@ -17,7 +18,10 @@ import { FormField } from '../components/ui/FormField'
 import { useSkillSwap } from '../context/useSkillSwap'
 import type { ProfileDraft } from '../types'
 import {
+  validatePasswordForm,
   validateProfileForm,
+  type PasswordFormErrors,
+  type PasswordFormValues,
   type ProfileFormErrors,
   type ProfileFormValues,
 } from '../utils/validation'
@@ -32,17 +36,27 @@ function toDraft(student: ProfileDraft): ProfileFormValues {
   }
 }
 
+const EMPTY_PASSWORD_FORM: PasswordFormValues = {
+  currentPassword: '',
+  newPassword: '',
+  confirmPassword: '',
+}
+
 export function ProfilePage() {
   const {
     student,
     skills,
     proposals,
     updateProfile,
+    changePassword,
     notify,
     resetDemoData,
   } = useSkillSwap()
   const [form, setForm] = useState<ProfileFormValues>(() => toDraft(student))
   const [errors, setErrors] = useState<ProfileFormErrors>({})
+  const [passwordForm, setPasswordForm] =
+    useState<PasswordFormValues>(EMPTY_PASSWORD_FORM)
+  const [passwordErrors, setPasswordErrors] = useState<PasswordFormErrors>({})
   const [resetOpen, setResetOpen] = useState(false)
 
   const mySkillsCount = skills.filter(
@@ -58,6 +72,14 @@ export function ProfilePage() {
   ) => {
     setForm((prev) => ({ ...prev, [field]: value }))
     setErrors((prev) => ({ ...prev, [field]: undefined }))
+  }
+
+  const setPasswordField = <K extends keyof PasswordFormValues>(
+    field: K,
+    value: PasswordFormValues[K],
+  ) => {
+    setPasswordForm((prev) => ({ ...prev, [field]: value }))
+    setPasswordErrors((prev) => ({ ...prev, [field]: undefined }))
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -85,6 +107,28 @@ export function ProfilePage() {
     notify('Perfil actualizado correctamente.')
   }
 
+  const handlePasswordSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const nextErrors = validatePasswordForm(passwordForm)
+    setPasswordErrors(nextErrors)
+    if (Object.keys(nextErrors).length > 0) return
+
+    const success = await changePassword(
+      passwordForm.currentPassword,
+      passwordForm.newPassword,
+    )
+    if (!success) {
+      setPasswordErrors({
+        currentPassword: 'La contraseña actual es incorrecta.',
+      })
+      return
+    }
+
+    setPasswordForm(EMPTY_PASSWORD_FORM)
+    setPasswordErrors({})
+    notify('Contraseña actualizada correctamente.')
+  }
+
   const discardChanges = () => {
     setForm(toDraft(student))
     setErrors({})
@@ -105,109 +149,203 @@ export function ProfilePage() {
       />
 
       <div className="profile-layout">
-        <form className="card profile-form" onSubmit={handleSubmit} noValidate>
-          <h2>Datos personales</h2>
-          <p className="section-subtitle">
-            Los cambios se aplican en toda la aplicación al guardar.
-          </p>
+        <div className="profile-forms-col">
+          <form className="card profile-form" onSubmit={handleSubmit} noValidate>
+            <h2>Datos personales</h2>
+            <p className="section-subtitle">
+              Los cambios se aplican en toda la aplicación al guardar.
+            </p>
 
-          <FormField
-            id="profile-name"
-            label="Nombre completo"
-            required
-            error={errors.name}
-          >
-            <input
+            <FormField
               id="profile-name"
-              data-autofocus
-              type="text"
-              value={form.name}
-              onChange={(event) => setField('name', event.target.value)}
-              placeholder="Tu nombre y apellido"
-              aria-invalid={Boolean(errors.name)}
-              aria-describedby={errors.name ? 'profile-name-error' : undefined}
-            />
-          </FormField>
+              label="Nombre completo"
+              required
+              error={errors.name}
+            >
+              <input
+                id="profile-name"
+                data-autofocus
+                type="text"
+                value={form.name}
+                onChange={(event) => setField('name', event.target.value)}
+                placeholder="Tu nombre y apellido"
+                aria-invalid={Boolean(errors.name)}
+                aria-describedby={errors.name ? 'profile-name-error' : undefined}
+              />
+            </FormField>
 
-          <FormField
-            id="profile-email"
-            label="Correo institucional"
-            required
-            error={errors.email}
-          >
-            <input
+            <FormField
               id="profile-email"
-              type="email"
-              value={form.email}
-              onChange={(event) => setField('email', event.target.value)}
-              placeholder="nombre@espe.edu.ec"
-              aria-invalid={Boolean(errors.email)}
-              aria-describedby={errors.email ? 'profile-email-error' : undefined}
-            />
-          </FormField>
+              label="Correo institucional"
+              required
+              error={errors.email}
+            >
+              <input
+                id="profile-email"
+                type="email"
+                value={form.email}
+                onChange={(event) => setField('email', event.target.value)}
+                placeholder="nombre@espe.edu.ec"
+                aria-invalid={Boolean(errors.email)}
+                aria-describedby={
+                  errors.email ? 'profile-email-error' : undefined
+                }
+              />
+            </FormField>
 
-          <FormField
-            id="profile-career"
-            label="Carrera"
-            required
-            error={errors.career}
-          >
-            <input
+            <FormField
               id="profile-career"
-              type="text"
-              value={form.career}
-              onChange={(event) => setField('career', event.target.value)}
-              placeholder="Ej. Ingeniería de Sistemas"
-              aria-invalid={Boolean(errors.career)}
-              aria-describedby={
-                errors.career ? 'profile-career-error' : undefined
-              }
-            />
-          </FormField>
+              label="Carrera"
+              required
+              error={errors.career}
+            >
+              <input
+                id="profile-career"
+                type="text"
+                value={form.career}
+                onChange={(event) => setField('career', event.target.value)}
+                placeholder="Ej. Ingeniería de Sistemas"
+                aria-invalid={Boolean(errors.career)}
+                aria-describedby={
+                  errors.career ? 'profile-career-error' : undefined
+                }
+              />
+            </FormField>
 
-          <FormField
-            id="profile-interests"
-            label="Intereses"
-            hint="Separa cada interés con una coma. Máximo 8."
-          >
-            <input
+            <FormField
               id="profile-interests"
-              type="text"
-              value={form.interests}
-              onChange={(event) => setField('interests', event.target.value)}
-              placeholder="React, Fotografía, Inglés"
-            />
-          </FormField>
+              label="Intereses"
+              hint="Separa cada interés con una coma. Máximo 8."
+            >
+              <input
+                id="profile-interests"
+                type="text"
+                value={form.interests}
+                onChange={(event) => setField('interests', event.target.value)}
+                placeholder="React, Fotografía, Inglés"
+              />
+            </FormField>
 
-          <FormField
-            id="profile-description"
-            label="Descripción personal"
-            required
-            error={errors.description}
-            hint={`Mínimo 15 caracteres · ${form.description.trim().length}/15`}
-          >
-            <textarea
+            <FormField
               id="profile-description"
-              rows={5}
-              value={form.description}
-              onChange={(event) => setField('description', event.target.value)}
-              placeholder="Cuéntanos sobre ti y qué te gusta aprender..."
-              aria-invalid={Boolean(errors.description)}
-              aria-describedby={
-                errors.description ? 'profile-description-error' : undefined
-              }
-            />
-          </FormField>
+              label="Descripción personal"
+              required
+              error={errors.description}
+              hint={`Mínimo 15 caracteres · ${form.description.trim().length}/15`}
+            >
+              <textarea
+                id="profile-description"
+                rows={5}
+                value={form.description}
+                onChange={(event) =>
+                  setField('description', event.target.value)
+                }
+                placeholder="Cuéntanos sobre ti y qué te gusta aprender..."
+                aria-invalid={Boolean(errors.description)}
+                aria-describedby={
+                  errors.description ? 'profile-description-error' : undefined
+                }
+              />
+            </FormField>
 
-          <div className="form-actions">
-            <Button type="submit">
-              <Save size={17} aria-hidden="true" /> Guardar cambios
-            </Button>
-            <Button variant="ghost" onClick={discardChanges}>
-              Descartar cambios
-            </Button>
-          </div>
-        </form>
+            <div className="form-actions">
+              <Button type="submit">
+                <Save size={17} aria-hidden="true" /> Guardar cambios
+              </Button>
+              <Button variant="ghost" onClick={discardChanges}>
+                Descartar cambios
+              </Button>
+            </div>
+          </form>
+
+          <form
+            className="card profile-form"
+            onSubmit={handlePasswordSubmit}
+            noValidate
+          >
+            <h2>Seguridad y contraseña</h2>
+            <p className="section-subtitle">
+              Actualiza la contraseña con la que inicias sesión en SkillSwap.
+            </p>
+
+            <FormField
+              id="current-password"
+              label="Contraseña actual"
+              required
+              error={passwordErrors.currentPassword}
+            >
+              <input
+                id="current-password"
+                type="password"
+                autoComplete="current-password"
+                value={passwordForm.currentPassword}
+                onChange={(event) =>
+                  setPasswordField('currentPassword', event.target.value)
+                }
+                placeholder="Tu contraseña actual"
+                aria-invalid={Boolean(passwordErrors.currentPassword)}
+                aria-describedby={
+                  passwordErrors.currentPassword
+                    ? 'current-password-error'
+                    : undefined
+                }
+              />
+            </FormField>
+
+            <FormField
+              id="new-password"
+              label="Nueva contraseña"
+              required
+              error={passwordErrors.newPassword}
+              hint="Mínimo 6 caracteres y distinta a la actual."
+            >
+              <input
+                id="new-password"
+                type="password"
+                autoComplete="new-password"
+                value={passwordForm.newPassword}
+                onChange={(event) =>
+                  setPasswordField('newPassword', event.target.value)
+                }
+                placeholder="Mínimo 6 caracteres"
+                aria-invalid={Boolean(passwordErrors.newPassword)}
+                aria-describedby={
+                  passwordErrors.newPassword ? 'new-password-error' : undefined
+                }
+              />
+            </FormField>
+
+            <FormField
+              id="confirm-password"
+              label="Confirmar nueva contraseña"
+              required
+              error={passwordErrors.confirmPassword}
+            >
+              <input
+                id="confirm-password"
+                type="password"
+                autoComplete="new-password"
+                value={passwordForm.confirmPassword}
+                onChange={(event) =>
+                  setPasswordField('confirmPassword', event.target.value)
+                }
+                placeholder="Repite la nueva contraseña"
+                aria-invalid={Boolean(passwordErrors.confirmPassword)}
+                aria-describedby={
+                  passwordErrors.confirmPassword
+                    ? 'confirm-password-error'
+                    : undefined
+                }
+              />
+            </FormField>
+
+            <div className="form-actions">
+              <Button type="submit">
+                <KeyRound size={17} aria-hidden="true" /> Actualizar contraseña
+              </Button>
+            </div>
+          </form>
+        </div>
 
         <aside className="profile-preview" aria-label="Vista previa del perfil">
           <div className="card profile-hero">
@@ -261,6 +399,8 @@ export function ProfilePage() {
 
           setForm(toDraft(freshProfile))
           setErrors({})
+          setPasswordForm(EMPTY_PASSWORD_FORM)
+          setPasswordErrors({})
           setResetOpen(false)
           notify('Datos de ejemplo restablecidos.', 'info')
         }}

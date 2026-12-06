@@ -1,27 +1,23 @@
-import { initialProfile } from '../data/seed'
 import type { ProfileDraft, Student } from '../types'
-import { getItem, removeItem, setItem, STORAGE_KEYS } from './storageService'
+import { removeItem, STORAGE_KEYS } from './storageService'
+import * as studentsService from './studentsService'
 
-function clone<T>(value: T): T {
-  return structuredClone(value)
+/** Devuelve el perfil del estudiante activo según su ID. */
+export async function getProfile(studentId: string): Promise<Student | null> {
+  const student = await studentsService.getById(studentId)
+  return student ?? null
 }
 
-/** Devuelve el perfil del estudiante actual. */
-export async function getProfile(): Promise<Student> {
-  return getItem<Student>(STORAGE_KEYS.profile, clone(initialProfile))
+/** Actualiza y persiste los datos editables del perfil del estudiante activo. */
+export async function updateProfile(
+  studentId: string,
+  draft: ProfileDraft,
+): Promise<Student | null> {
+  return studentsService.updateProfile(studentId, draft)
 }
 
-/** Actualiza y persiste los datos editables del perfil. */
-export async function updateProfile(draft: ProfileDraft): Promise<Student> {
-  const profile = await getProfile()
-  const updated: Student = { ...profile, ...draft }
-
-  setItem(STORAGE_KEYS.profile, updated)
-  return updated
-}
-
-/** Restablece el perfil inicial y lo devuelve. */
-export async function reset(): Promise<Student> {
+/** Restablece los perfiles de estudiantes iniciales. */
+export async function reset(): Promise<Student[]> {
   removeItem(STORAGE_KEYS.profile)
-  return getProfile()
+  return studentsService.reset()
 }

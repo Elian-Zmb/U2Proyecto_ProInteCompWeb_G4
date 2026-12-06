@@ -2,12 +2,15 @@ import type { Proposal, Skill, Student } from '../types'
 
 export const CURRENT_STUDENT_ID = 'est-ana'
 
-/** Compañeros simulados: solo se leen, el perfil editable es el estudiante actual. */
+export const DEFAULT_DEMO_PASSWORD = 'espe2026'
+
+/** Compañeros simulados: cada estudiante cuenta con acceso independiente en la demo. */
 export const OTHER_STUDENTS: Student[] = [
   {
     id: 'est-luis',
     name: 'Luis Cañizares',
     email: 'luis.canizares@espe.edu.ec',
+    password: DEFAULT_DEMO_PASSWORD,
     career: 'Ingeniería de Sistemas',
     interests: ['Figma', 'UX', 'Prototipado'],
     description: 'Diseñador interfaces y estudiante de sistemas.',
@@ -17,6 +20,7 @@ export const OTHER_STUDENTS: Student[] = [
     id: 'est-maria',
     name: 'María Fernanda Rojas',
     email: 'mf.rojas@espe.edu.ec',
+    password: DEFAULT_DEMO_PASSWORD,
     career: 'Diseño Gráfico',
     interests: ['Ilustración', 'Vector', 'Branding'],
     description: 'Me encanta crear identidades visuales.',
@@ -26,6 +30,7 @@ export const OTHER_STUDENTS: Student[] = [
     id: 'est-diego',
     name: 'Diego Morales',
     email: 'diego.morales@espe.edu.ec',
+    password: DEFAULT_DEMO_PASSWORD,
     career: 'Ingeniería Electrónica',
     interests: ['Arduino', 'Sensores', 'Robótica'],
     description: 'Armo prototipos electrónicos en mi tiempo libre.',
@@ -35,6 +40,7 @@ export const OTHER_STUDENTS: Student[] = [
     id: 'est-camila',
     name: 'Camila Torres',
     email: 'camila.torres@espe.edu.ec',
+    password: DEFAULT_DEMO_PASSWORD,
     career: 'Comunicación Visual',
     interests: ['Video', 'Color', 'Storytelling'],
     description: 'Edición de video y producción audiovisual.',
@@ -44,6 +50,7 @@ export const OTHER_STUDENTS: Student[] = [
     id: 'est-jorge',
     name: 'Jorge Benítez',
     email: 'jorge.benitez@espe.edu.ec',
+    password: DEFAULT_DEMO_PASSWORD,
     career: 'Ingeniería de Sistemas',
     interests: ['Inglés', 'APIs', 'Spring Boot'],
     description: 'Backend, inglés técnico y café.',
@@ -55,12 +62,15 @@ export const initialProfile: Student = {
   id: CURRENT_STUDENT_ID,
   name: 'Ana Valencia',
   email: 'ana.valencia@espe.edu.ec',
+  password: DEFAULT_DEMO_PASSWORD,
   career: 'Ingeniería de Sistemas',
   interests: ['React', 'PostgreSQL', 'Fotografía'],
   description:
     'Estudiante de sexto semestre. Me gusta construir interfaces accesibles y aprender de mis compañeros.',
   avatarColor: '#4f46e5',
 }
+
+export const initialStudents: Student[] = [initialProfile, ...OTHER_STUDENTS]
 
 export const initialSkills: Skill[] = [
   {

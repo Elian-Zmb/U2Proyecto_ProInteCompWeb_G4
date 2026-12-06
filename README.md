@@ -44,28 +44,30 @@ El estado de la aplicación se administra con **Context API** y una **capa de se
 
 ### Parte A — Aplicación SPA funcional
 
-La aplicación cuenta con cuatro vistas principales conectadas mediante navegación SPA:
+La aplicación cuenta con cinco vistas principales conectadas mediante navegación SPA y rutas protegidas por sesión:
 
 | Ruta | Vista | Propósito |
 |---|---|---|
+| `/login` | Inicio de sesión | Acceso con correo y contraseña validados y acceso rápido con cuentas de estudiantes |
 | `/explorar` | Explorar habilidades | Buscar y filtrar habilidades de la comunidad |
 | `/mis-habilidades` | Mis habilidades | Crear, editar y eliminar habilidades propias |
 | `/propuestas` | Propuestas | Enviar, revisar y cambiar el estado de propuestas |
-| `/perfil` | Mi perfil | Consultar y actualizar los datos personales |
+| `/perfil` | Mi perfil | Consultar y actualizar los datos personales y cambiar la contraseña |
 
-**Requerimientos funcionales implementados:** **RF03, RF04, RF05, RF06, RF08 y RF09**.
+**Requerimientos funcionales implementados:** **RF03, RF04, RF05, RF06, RF08 y RF09** (además de autenticación simulada y cambio de contraseña).
 
 La Parte A incluye:
 
-- Navegación funcional entre las cuatro vistas de la SPA.
-- Publicación, edición y eliminación de habilidades ofrecidas y solicitadas.
+- Inicio de sesión simulado en `/login` con formulario validado, opción para mostrar/ocultar contraseña, acceso rápido con un clic para las 6 cuentas de estudiantes y protección de rutas.
+- Navegación funcional entre las cinco vistas de la SPA y botón de cierre de sesión en el `Navbar`.
+- Publicación, edición y eliminación de habilidades ofrecidas y solicitadas asociadas al estudiante activo.
 - Búsqueda y filtrado por texto, tipo, categoría y nivel.
 - Envío de propuestas de intercambio con selección de la habilidad ofrecida.
 - Aceptación o rechazo de propuestas recibidas y consulta de propuestas enviadas.
-- Actualización de los datos del perfil y visualización de la actividad del estudiante.
-- Validaciones en formularios: campos obligatorios, longitudes mínimas, formato de correo y selección de opciones.
+- Actualización de los datos del perfil, cambio de contraseña en `/perfil` y visualización de la actividad del estudiante.
+- Validaciones en formularios: campos obligatorios, longitudes mínimas, formato de correo, coincidencia de contraseñas y selección de opciones.
 - Interacciones CRUD, filtros, cambio de estado de propuestas, notificaciones y confirmaciones.
-- Restablecimiento de los datos de ejemplo.
+- Restablecimiento de los datos de ejemplo conservando la sesión activa.
 - Diseño responsive adaptado a **360 px, 768 px y 1366 px**, sin desbordamiento horizontal.
 
 ### Parte B — Arquitectura basada en componentes reutilizables
@@ -77,15 +79,15 @@ skillswap-spa/
 ├── src/
 │   ├── types/                 # Modelos e interfaces TypeScript
 │   ├── data/                  # Datos iniciales simulados (solo los usan los servicios)
-│   ├── services/              # Acceso a datos: storage, skills, proposals, profile
-│   ├── context/               # Estado global, carga, errores y consumo de servicios
+│   ├── services/              # Acceso a datos: storage, auth, students, skills, proposals, profile
+│   ├── context/               # Estado global, sesión, carga, errores y consumo de servicios
 │   ├── utils/                 # Validaciones y filtros reutilizables y testeables
 │   ├── components/
 │   │   ├── ui/                # Componentes base reutilizables
-│   │   ├── layout/            # Navbar, PageHeader, Toast y Footer
+│   │   ├── layout/            # Navbar (con cierre de sesión), PageHeader, Toast y Footer
 │   │   ├── skills/            # SkillCard y formulario de habilidades
 │   │   └── proposals/         # Componentes del dominio de propuestas
-│   ├── pages/                 # ExplorePage, MySkillsPage, ProposalsPage y ProfilePage
+│   ├── pages/                 # LoginPage, ExplorePage, MySkillsPage, ProposalsPage y ProfilePage
 │   ├── test/                  # Configuración global de pruebas
 │   ├── App.tsx                # Composición de rutas y layout
 │   └── App.css                # Estilos globales y responsive
@@ -143,10 +145,11 @@ Esta separación prepara la migración de la Unidad 3: cuando exista una API RES
 | Archivo | Responsabilidad | Operaciones principales |
 |---|---|---|
 | `services/storageService.ts` | Helper genérico y tipado para `localStorage`, con `JSON.parse` protegido y manejo seguro de errores | `getItem`, `setItem`, `removeItem`, `clearAll` |
-| `services/skillsService.ts` | Encapsula las operaciones sobre habilidades | `getAll`, `create`, `update`, `remove`, `reset` |
-| `services/proposalsService.ts` | Encapsula las operaciones sobre propuestas | `getAll`, `create`, `updateStatus`, `removeBySkill`, `reset` |
-| `services/profileService.ts` | Consulta y actualización del perfil del estudiante | `getProfile`, `updateProfile`, `reset` |
-| `services/studentsService.ts` | Consulta de los compañeros simulados de solo lectura | `getPeers` |
+| `services/authService.ts` | Gestión de sesión simulada e inicio de sesión por credenciales o cuenta demo | `getSessionStudentId`, `login`, `loginAsStudent`, `logout` |
+| `services/studentsService.ts` | Gestión de las 6 cuentas de estudiantes persistidas en `localStorage` | `getAll`, `getById`, `getByEmail`, `updateProfile`, `updatePassword`, `reset` |
+| `services/skillsService.ts` | Encapsula las operaciones sobre habilidades asociadas al estudiante activo | `getAll`, `create`, `update`, `remove`, `reset` |
+| `services/proposalsService.ts` | Encapsula las operaciones sobre propuestas enviadas por el estudiante activo | `getAll`, `create`, `updateStatus`, `removeBySkill`, `reset` |
+| `services/profileService.ts` | Consulta y actualización del perfil del estudiante activo sobre `studentsService` | `getProfile`, `updateProfile`, `reset` |
 | `services/index.ts` | Exportación centralizada de todos los servicios | — |
 
 Todos los métodos públicos devuelven `Promise<T>` mediante funciones `async`, incluso cuando la respuesta es inmediata. Así se simula el contrato asíncrono de una API real.
@@ -157,18 +160,22 @@ Los servicios utilizan claves independientes para cada dominio:
 
 | Clave | Contenido |
 |---|---|
-| `skillswap:profile:v1` | Perfil editable del estudiante |
+| `skillswap:students:v1` | Lista persistida de las 6 cuentas de estudiantes (perfil y contraseña) |
+| `skillswap:session:v1` | Identificador del estudiante con sesión activa |
+| `skillswap:profile:v1` | Clave heredada de perfil (limpiada al restablecer datos demo) |
 | `skillswap:skills:v1` | Habilidades de la comunidad |
 | `skillswap:proposals:v1` | Propuestas de intercambio |
 
 El contexto (`src/context/SkillSwapContext.tsx`) administra:
 
+- `currentUser` e `isAuthenticated`: estado de la sesión activa restaurada desde `authService.getSessionStudentId()`.
+- `login()`, `loginWithStudentId()`, `logout()` y `changePassword()`: acciones de autenticación y seguridad conectadas a los servicios.
 - `isLoading`: indica la carga inicial de los datos y muestra una pantalla de espera.
 - `error`: conserva el mensaje de cualquier fallo y permite reintentar la carga o cerrar el aviso.
 - `reloadData()`: vuelve a consultar los servicios.
-- `resetDemoData()`: limpia las claves persistidas y restablece los datos de prueba iniciales.
+- `resetDemoData()`: limpia las claves persistidas y restablece los datos de prueba iniciales manteniendo la sesión activa si existía.
 
-Las acciones `addSkill`, `updateSkill`, `deleteSkill`, `createProposal`, `setProposalStatus` y `updateProfile` son asíncronas, actualizan el estado solo cuando el servicio confirma la operación y devuelven un booleano para que las páginas notifiquen el resultado correcto. Al eliminar una habilidad, el servicio de propuestas también elimina las propuestas asociadas para evitar referencias huérfanas.
+Las acciones `login`, `loginWithStudentId`, `logout`, `changePassword`, `addSkill`, `updateSkill`, `deleteSkill`, `createProposal`, `setProposalStatus` y `updateProfile` son asíncronas, actualizan el estado solo cuando el servicio confirma la operación y devuelven un booleano para que las páginas notifiquen el resultado correcto. Al eliminar una habilidad, el servicio de propuestas también elimina las propuestas asociadas para evitar referencias huérfanas.
 
 ---
 
@@ -180,10 +187,13 @@ Se incorporó una suite de pruebas automatizadas con **Vitest** y **Testing Libr
 
 | Archivo | Tipo | Cobertura |
 |---|---|---|
-| `src/utils/validation.test.ts` | Unitaria | Validaciones de formularios de habilidad, propuesta y perfil: campos vacíos, longitudes mínimas, correo inválido y casos válidos |
-| `src/utils/filterSkills.test.ts` | Unitaria | Búsqueda y filtrado por texto, categoría, nivel y tipo; combinaciones de filtros y resultado vacío |
+| `src/utils/validation.test.ts` | Unitaria | Validaciones de habilidad, propuesta, perfil, inicio de sesión (`validateLoginForm`) y cambio de contraseña (`validatePasswordForm`) |
+| `src/utils/filterSkills.test.ts` | Unitaria | Búsqueda y filtrado por texto, categoría, nivel, tipo y exclusión del usuario activo |
+| `src/utils/groupSkillsByStudent.test.ts` | Unitaria | Agrupación de habilidades por estudiante entre ofrecidas y solicitadas |
 | `src/components/skills/SkillCard.test.tsx` | Componente | Renderizado en modo `explore` y `manage`, datos visibles y callbacks `onPropose`, `onEdit`, `onDelete` |
 | `src/components/skills/SkillFormModal.test.tsx` | Interacción UI | Envío inválido muestra errores visibles y no ejecuta `onSave`; envío válido dispara el guardado con los datos limpios |
+| `src/components/proposals/ProposalFormModal.test.tsx` | Interacción UI | Selección bidireccional de habilidades según tipo ofrecida/solicitada, validaciones y envío de propuesta |
+| `src/pages/LoginPage.test.tsx` | Interacción UI | Renderizado del formulario y las 6 cuentas rápidas, error visible ante credenciales inválidas, login válido y acceso rápido con 1 clic |
 
 #### Cómo ejecutar las pruebas
 
@@ -284,9 +294,9 @@ npm run preview
 
 - La aplicación compila correctamente con `npm run build`.
 - El análisis estático finaliza sin errores ni advertencias con `npm run lint`.
-- Las pruebas automatizadas pasan con `npm run test` (4 archivos, 16 pruebas).
-- Las cuatro vistas fueron verificadas en navegador sin errores de consola.
-- El CRUD, las propuestas y el perfil funcionan a través de la capa de servicios, con persistencia por dominio en `localStorage`.
+- Las pruebas automatizadas pasan con `npm run test` (**7 archivos y 33 pruebas automatizadas** con Vitest).
+- Las cinco vistas (`/login`, `/explorar`, `/mis-habilidades`, `/propuestas` y `/perfil`) fueron verificadas en navegador sin errores de consola.
+- La autenticación simulada, el cambio de contraseña en `/perfil`, el cierre de sesión en el `Navbar`, el CRUD, las propuestas y el perfil funcionan a través de la capa de servicios, con persistencia por dominio en `localStorage`.
 - El restablecimiento de datos de ejemplo limpia las claves persistidas y recupera los datos simulados iniciales.
 - Se aplicaron mejoras de semántica HTML y accesibilidad (ARIA, labels, roles y estados de error).
 - El diseño responsive fue comprobado en 360 px, 768 px y 1366 px.

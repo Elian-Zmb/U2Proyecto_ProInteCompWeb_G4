@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  validateLoginForm,
+  validatePasswordForm,
   validateProfileForm,
   validateProposalForm,
   validateSkillForm,
@@ -131,6 +133,79 @@ describe('validateProfileForm', () => {
       career: 'Ingeniería de Sistemas',
       interests: 'React, PostgreSQL',
       description: 'Me gusta aprender y compartir conocimientos con otros.',
+    })
+
+    expect(errors).toEqual({})
+  })
+})
+
+describe('validateLoginForm', () => {
+  it('reporta correo y contraseña obligatorios o correo inválido', () => {
+    const emptyErrors = validateLoginForm({
+      email: '',
+      password: '',
+    })
+    expect(emptyErrors.email).toBe('El correo institucional es obligatorio.')
+    expect(emptyErrors.password).toBe('La contraseña es obligatoria.')
+
+    const invalidEmailErrors = validateLoginForm({
+      email: 'sin-arroba',
+      password: 'espe2026',
+    })
+    expect(invalidEmailErrors.email).toBe(
+      'Ingresa un correo válido, por ejemplo nombre@espe.edu.ec.',
+    )
+    expect(invalidEmailErrors.password).toBeUndefined()
+  })
+
+  it('acepta credenciales con formato válido', () => {
+    const errors = validateLoginForm({
+      email: 'ana.valencia@espe.edu.ec',
+      password: 'espe2026',
+    })
+
+    expect(errors).toEqual({})
+  })
+})
+
+describe('validatePasswordForm', () => {
+  it('reporta campos vacíos, contraseña corta, repetida y no coincidente', () => {
+    const emptyErrors = validatePasswordForm({
+      currentPassword: '',
+      newPassword: '',
+      confirmPassword: '',
+    })
+    expect(emptyErrors.currentPassword).toBe('Ingresa tu contraseña actual.')
+    expect(emptyErrors.newPassword).toBe('Ingresa una nueva contraseña.')
+    expect(emptyErrors.confirmPassword).toBe('Confirma la nueva contraseña.')
+
+    const shortAndMismatch = validatePasswordForm({
+      currentPassword: 'espe2026',
+      newPassword: '123',
+      confirmPassword: '456',
+    })
+    expect(shortAndMismatch.newPassword).toBe(
+      'La nueva contraseña debe tener al menos 6 caracteres.',
+    )
+    expect(shortAndMismatch.confirmPassword).toBe(
+      'Las contraseñas no coinciden.',
+    )
+
+    const samePassword = validatePasswordForm({
+      currentPassword: 'espe2026',
+      newPassword: 'espe2026',
+      confirmPassword: 'espe2026',
+    })
+    expect(samePassword.newPassword).toBe(
+      'La nueva contraseña debe ser distinta a la actual.',
+    )
+  })
+
+  it('acepta un cambio de contraseña válido', () => {
+    const errors = validatePasswordForm({
+      currentPassword: 'espe2026',
+      newPassword: 'nuevaClave2026',
+      confirmPassword: 'nuevaClave2026',
     })
 
     expect(errors).toEqual({})

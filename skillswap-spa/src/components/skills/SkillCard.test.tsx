@@ -8,6 +8,7 @@ const owner: Student = {
   id: 'u1',
   name: 'Ana Valencia',
   email: 'ana@espe.edu.ec',
+  password: 'espe2026',
   career: 'Ingeniería de Sistemas',
   interests: ['React'],
   description: 'Estudiante de sistemas.',

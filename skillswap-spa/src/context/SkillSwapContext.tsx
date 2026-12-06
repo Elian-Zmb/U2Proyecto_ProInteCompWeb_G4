@@ -6,16 +6,18 @@ import {
   type ReactNode,
 } from 'react'
 import {
+  authService,
   profileService,
   proposalsService,
   skillsService,
   studentsService,
 } from '../services'
 import type {
-  AppState,
   ProfileDraft,
+  Proposal,
   ProposalDraft,
   ProposalStatus,
+  Skill,
   SkillDraft,
   Student,
   ToastKind,
@@ -27,23 +29,17 @@ import {
 } from './skillSwapStore'
 
 /**
- * Estado inicial vacío: solo se usa mientras los servicios responden.
- * La interfaz no se monta hasta que `isLoading` pasa a false.
+ * Estudiante de respaldo mientras no hay sesión activa o durante la carga inicial.
  */
 const EMPTY_STUDENT: Student = {
   id: '',
   name: '',
   email: '',
+  password: '',
   career: '',
   interests: [],
   description: '',
   avatarColor: '#4f46e5',
-}
-
-const EMPTY_STATE: AppState = {
-  student: EMPTY_STUDENT,
-  skills: [],
-  proposals: [],
 }
 
 function getErrorMessage(error: unknown, fallback: string): string {
@@ -52,8 +48,10 @@ function getErrorMessage(error: unknown, fallback: string): string {
 }
 
 export function SkillSwapProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AppState>(EMPTY_STATE)
-  const [peers, setPeers] = useState<Student[]>([])
+  const [students, setStudents] = useState<Student[]>([])
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null)
+  const [skills, setSkills] = useState<Skill[]>([])
+  const [proposals, setProposals] = useState<Proposal[]>([])
   const [toast, setToast] = useState<ToastMessage | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -68,15 +66,26 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
 
   const loadData = useCallback(async () => {
     try {
-      const [profile, skills, proposals, studentPeers] = await Promise.all([
-        profileService.getProfile(),
-        skillsService.getAll(),
-        proposalsService.getAll(),
-        studentsService.getPeers(),
-      ])
+      const [sessionId, allStudents, loadedSkills, loadedProposals] =
+        await Promise.all([
+          authService.getSessionStudentId(),
+          studentsService.getAll(),
+          skillsService.getAll(),
+          proposalsService.getAll(),
+        ])
 
-      setState({ student: profile, skills, proposals })
-      setPeers(studentPeers)
+      const hasValidSession =
+        sessionId !== null &&
+        allStudents.some((item) => item.id === sessionId)
+
+      if (sessionId !== null && !hasValidSession) {
+        await authService.logout()
+      }
+
+      setStudents(allStudents)
+      setCurrentUserId(hasValidSession ? sessionId : null)
+      setSkills(loadedSkills)
+      setProposals(loadedProposals)
       setError(null)
     } catch (loadError) {
       setError(
@@ -102,10 +111,13 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
     await loadData()
   }, [loadData])
 
-  const students = useMemo(
-    () => [state.student, ...peers],
-    [state.student, peers],
+  const currentUser = useMemo(
+    () => students.find((item) => item.id === currentUserId) ?? null,
+    [students, currentUserId],
   )
+
+  const isAuthenticated = currentUser !== null
+  const student = currentUser ?? EMPTY_STUDENT
 
   const getStudent = useCallback(
     (id: string) => students.find((item) => item.id === id),
@@ -113,8 +125,8 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
   )
 
   const getSkill = useCallback(
-    (id: string) => state.skills.find((item) => item.id === id),
-    [state.skills],
+    (id: string) => skills.find((item) => item.id === id),
+    [skills],
   )
 
   const handleActionError = useCallback(
@@ -126,11 +138,97 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
     [notify],
   )
 
+  const login = useCallback(async (email: string, password: string) => {
+    try {
+      const loggedUser = await authService.login(email, password)
+      setCurrentUserId(loggedUser.id)
+      setError(null)
+      return true
+    } catch {
+      return false
+    }
+  }, [])
+
+  const loginWithStudentId = useCallback(
+    async (studentId: string) => {
+      try {
+        const loggedUser = await authService.loginAsStudent(studentId)
+        setCurrentUserId(loggedUser.id)
+        setError(null)
+        return true
+      } catch (actionError) {
+        handleActionError(
+          actionError,
+          'No se pudo iniciar sesión con la cuenta seleccionada.',
+        )
+        return false
+      }
+    },
+    [handleActionError],
+  )
+
+  const logout = useCallback(async () => {
+    try {
+      await authService.logout()
+      setCurrentUserId(null)
+      setError(null)
+      notify('Sesión cerrada correctamente.', 'info')
+    } catch (actionError) {
+      handleActionError(
+        actionError,
+        'No se pudo cerrar la sesión. Intenta nuevamente.',
+      )
+    }
+  }, [handleActionError, notify])
+
+  const changePassword = useCallback(
+    async (currentPassword: string, newPassword: string) => {
+      if (!currentUser) {
+        handleActionError(null, 'Debes iniciar sesión para cambiar tu contraseña.')
+        return false
+      }
+
+      try {
+        const updated = await studentsService.updatePassword(
+          currentUser.id,
+          currentPassword,
+          newPassword,
+        )
+        if (!updated) {
+          notify('La contraseña actual no es correcta.', 'error')
+          return false
+        }
+
+        setStudents((prev) =>
+          prev.map((item) =>
+            item.id === currentUser.id
+              ? { ...item, password: newPassword }
+              : item,
+          ),
+        )
+        setError(null)
+        return true
+      } catch (actionError) {
+        handleActionError(
+          actionError,
+          'No se pudo actualizar la contraseña. Intenta nuevamente.',
+        )
+        return false
+      }
+    },
+    [currentUser, handleActionError, notify],
+  )
+
   const addSkill = useCallback(
     async (draft: SkillDraft) => {
+      if (!currentUser) {
+        handleActionError(null, 'Debes iniciar sesión para publicar habilidades.')
+        return false
+      }
+
       try {
-        const skill = await skillsService.create(draft)
-        setState((prev) => ({ ...prev, skills: [skill, ...prev.skills] }))
+        const skill = await skillsService.create(draft, currentUser.id)
+        setSkills((prev) => [skill, ...prev])
         setError(null)
         return true
       } catch (actionError) {
@@ -141,7 +239,7 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
         return false
       }
     },
-    [handleActionError],
+    [currentUser, handleActionError],
   )
 
   const updateSkill = useCallback(
@@ -156,12 +254,9 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
           return false
         }
 
-        setState((prev) => ({
-          ...prev,
-          skills: prev.skills.map((skill) =>
-            skill.id === id ? updated : skill,
-          ),
-        }))
+        setSkills((prev) =>
+          prev.map((skill) => (skill.id === id ? updated : skill)),
+        )
         setError(null)
         return true
       } catch (actionError) {
@@ -188,15 +283,14 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
         }
 
         await proposalsService.removeBySkill(id)
-        setState((prev) => ({
-          ...prev,
-          skills: prev.skills.filter((skill) => skill.id !== id),
-          proposals: prev.proposals.filter(
+        setSkills((prev) => prev.filter((skill) => skill.id !== id))
+        setProposals((prev) =>
+          prev.filter(
             (proposal) =>
               proposal.offeredSkillId !== id &&
               proposal.requestedSkillId !== id,
           ),
-        }))
+        )
         setError(null)
         return true
       } catch (actionError) {
@@ -212,12 +306,14 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
 
   const createProposal = useCallback(
     async (draft: ProposalDraft) => {
+      if (!currentUser) {
+        handleActionError(null, 'Debes iniciar sesión para enviar propuestas.')
+        return false
+      }
+
       try {
-        const proposal = await proposalsService.create(draft)
-        setState((prev) => ({
-          ...prev,
-          proposals: [proposal, ...prev.proposals],
-        }))
+        const proposal = await proposalsService.create(draft, currentUser.id)
+        setProposals((prev) => [proposal, ...prev])
         setError(null)
         return true
       } catch (actionError) {
@@ -228,7 +324,7 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
         return false
       }
     },
-    [handleActionError],
+    [currentUser, handleActionError],
   )
 
   const setProposalStatus = useCallback(
@@ -243,12 +339,9 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
           return false
         }
 
-        setState((prev) => ({
-          ...prev,
-          proposals: prev.proposals.map((proposal) =>
-            proposal.id === id ? updated : proposal,
-          ),
-        }))
+        setProposals((prev) =>
+          prev.map((proposal) => (proposal.id === id ? updated : proposal)),
+        )
         setError(null)
         return true
       } catch (actionError) {
@@ -264,9 +357,24 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
 
   const updateProfile = useCallback(
     async (draft: ProfileDraft) => {
+      if (!currentUser) {
+        handleActionError(null, 'Debes iniciar sesión para editar tu perfil.')
+        return false
+      }
+
       try {
-        const profile = await profileService.updateProfile(draft)
-        setState((prev) => ({ ...prev, student: profile }))
+        const updated = await profileService.updateProfile(
+          currentUser.id,
+          draft,
+        )
+        if (!updated) {
+          handleActionError(null, 'No se encontró el perfil del estudiante.')
+          return false
+        }
+
+        setStudents((prev) =>
+          prev.map((item) => (item.id === updated.id ? updated : item)),
+        )
         setError(null)
         return true
       } catch (actionError) {
@@ -277,20 +385,24 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
         return false
       }
     },
-    [handleActionError],
+    [currentUser, handleActionError],
   )
 
   const resetDemoData = useCallback(async () => {
     try {
-      const [profile, skills, proposals] = await Promise.all([
+      const [freshStudents, freshSkills, freshProposals] = await Promise.all([
         profileService.reset(),
         skillsService.reset(),
         proposalsService.reset(),
       ])
 
-      setState({ student: profile, skills, proposals })
+      setStudents(freshStudents)
+      setSkills(freshSkills)
+      setProposals(freshProposals)
       setError(null)
-      return profile
+
+      if (!currentUserId) return null
+      return freshStudents.find((item) => item.id === currentUserId) ?? null
     } catch (actionError) {
       handleActionError(
         actionError,
@@ -298,19 +410,25 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
       )
       return null
     }
-  }, [handleActionError])
+  }, [currentUserId, handleActionError])
 
   const value: SkillSwapContextValue = useMemo(
     () => ({
-      student: state.student,
+      currentUser,
+      isAuthenticated,
+      student,
       students,
-      skills: state.skills,
-      proposals: state.proposals,
+      skills,
+      proposals,
       toast,
       isLoading,
       error,
       getStudent,
       getSkill,
+      login,
+      loginWithStudentId,
+      logout,
+      changePassword,
       addSkill,
       updateSkill,
       deleteSkill,
@@ -324,13 +442,21 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
       dismissToast,
     }),
     [
-      state,
+      currentUser,
+      isAuthenticated,
+      student,
       students,
+      skills,
+      proposals,
       toast,
       isLoading,
       error,
       getStudent,
       getSkill,
+      login,
+      loginWithStudentId,
+      logout,
+      changePassword,
       addSkill,
       updateSkill,
       deleteSkill,

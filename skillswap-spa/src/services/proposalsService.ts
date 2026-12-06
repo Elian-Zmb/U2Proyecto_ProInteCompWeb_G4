@@ -1,4 +1,4 @@
-import { CURRENT_STUDENT_ID, initialProposals } from '../data/seed'
+import { initialProposals } from '../data/seed'
 import type { Proposal, ProposalDraft, ProposalStatus } from '../types'
 import { getItem, removeItem, setItem, STORAGE_KEYS } from './storageService'
 
@@ -15,12 +15,15 @@ export async function getAll(): Promise<Proposal[]> {
   return getItem<Proposal[]>(STORAGE_KEYS.proposals, clone(initialProposals))
 }
 
-/** Crea una propuesta enviada por el estudiante actual. */
-export async function create(draft: ProposalDraft): Promise<Proposal> {
+/** Crea una propuesta enviada por el estudiante indicado. */
+export async function create(
+  draft: ProposalDraft,
+  senderId: string,
+): Promise<Proposal> {
   const proposals = await getAll()
   const proposal: Proposal = {
     id: makeProposalId(),
-    senderId: CURRENT_STUDENT_ID,
+    senderId,
     offeredSkillId: draft.offeredSkillId,
     requestedSkillId: draft.requestedSkillId,
     offeredSkillName: draft.offeredSkillName,
