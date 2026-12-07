@@ -36,10 +36,14 @@ export async function create(
 export async function update(
   id: string,
   draft: SkillDraft,
+  currentUserId: string,
 ): Promise<Skill | null> {
   const skills = await getAll()
   const existing = skills.find((skill) => skill.id === id)
   if (!existing) return null
+  if (existing.ownerId !== currentUserId) {
+    throw new Error('No puedes editar una habilidad que no te pertenece.')
+  }
 
   const updated: Skill = { ...existing, ...draft }
   setItem(
@@ -50,12 +54,18 @@ export async function update(
 }
 
 /** Elimina una habilidad. Devuelve true si existía. */
-export async function remove(id: string): Promise<boolean> {
+export async function remove(
+  id: string,
+  currentUserId: string,
+): Promise<boolean> {
   const skills = await getAll()
+  const existing = skills.find((skill) => skill.id === id)
+  if (!existing) return false
+  if (existing.ownerId !== currentUserId) {
+    throw new Error('No puedes eliminar una habilidad que no te pertenece.')
+  }
+
   const nextSkills = skills.filter((skill) => skill.id !== id)
-
-  if (nextSkills.length === skills.length) return false
-
   setItem(STORAGE_KEYS.skills, nextSkills)
   return true
 }

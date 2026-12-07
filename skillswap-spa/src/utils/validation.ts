@@ -1,4 +1,11 @@
-import type { Category, Level, ProfileDraft, SkillDraft, SkillType } from '../types'
+import type {
+  Category,
+  Level,
+  ProfileDraft,
+  RegisterDraft,
+  SkillDraft,
+  SkillType,
+} from '../types'
 
 export type SkillFormValues = Omit<SkillDraft, 'category' | 'level'> & {
   category: Category | ''
@@ -29,6 +36,14 @@ export interface LoginFormValues {
 
 export type LoginFormErrors = Partial<Record<keyof LoginFormValues, string>>
 
+export type RegisterFormValues = RegisterDraft & {
+  confirmPassword: string
+}
+
+export type RegisterFormErrors = Partial<
+  Record<keyof RegisterFormValues, string>
+>
+
 export interface PasswordFormValues {
   currentPassword: string
   newPassword: string
@@ -38,6 +53,17 @@ export interface PasswordFormValues {
 export type PasswordFormErrors = Partial<Record<keyof PasswordFormValues, string>>
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+const WHATSAPP_ALLOWED_PATTERN = /^[\d\s()+-]+$/
+
+/** Valida un WhatsApp de 10 a 15 dígitos permitiendo espacios, `+` y guiones. */
+export function isValidWhatsapp(value: string): boolean {
+  const trimmed = value.trim()
+  if (!trimmed || !WHATSAPP_ALLOWED_PATTERN.test(trimmed)) return false
+
+  const digits = trimmed.replace(/[\s()+-]/g, '')
+  return /^\d{10,15}$/.test(digits)
+}
 
 export function validateSkillForm(values: SkillFormValues): SkillFormErrors {
   const errors: SkillFormErrors = {}
@@ -84,11 +110,56 @@ export function validateProfileForm(
     errors.email = 'El correo institucional es obligatorio.'
   else if (!EMAIL_PATTERN.test(values.email.trim()))
     errors.email = 'Ingresa un correo válido, por ejemplo nombre@espe.edu.ec.'
+  if (!values.whatsapp.trim())
+    errors.whatsapp = 'El número de WhatsApp es obligatorio.'
+  else if (!isValidWhatsapp(values.whatsapp))
+    errors.whatsapp = 'Ingresa un WhatsApp válido de 10 a 15 dígitos.'
   if (!values.career.trim()) errors.career = 'La carrera es obligatoria.'
   if (!values.description.trim())
     errors.description = 'La descripción es obligatoria.'
   else if (values.description.trim().length < 15)
     errors.description = 'La descripción debe tener al menos 15 caracteres.'
+
+  return errors
+}
+
+export function validateRegisterForm(
+  values: RegisterFormValues,
+  emailExists?: (email: string) => boolean,
+): RegisterFormErrors {
+  const errors: RegisterFormErrors = {}
+  const name = values.name.trim()
+  const career = values.career.trim()
+  const email = values.email.trim()
+
+  if (!name) errors.name = 'El nombre es obligatorio.'
+  else if (name.length < 3)
+    errors.name = 'El nombre debe tener al menos 3 caracteres.'
+
+  if (!career) errors.career = 'La carrera es obligatoria.'
+  else if (career.length < 3)
+    errors.career = 'La carrera debe tener al menos 3 caracteres.'
+
+  if (!email) errors.email = 'El correo institucional es obligatorio.'
+  else if (!EMAIL_PATTERN.test(email))
+    errors.email = 'Ingresa un correo válido, por ejemplo nombre@espe.edu.ec.'
+  else if (emailExists?.(email))
+    errors.email = 'Ya existe una cuenta registrada con este correo.'
+
+  if (!values.whatsapp.trim())
+    errors.whatsapp = 'El número de WhatsApp es obligatorio.'
+  else if (!isValidWhatsapp(values.whatsapp))
+    errors.whatsapp = 'Ingresa un WhatsApp válido de 10 a 15 dígitos.'
+
+  if (!values.password.trim())
+    errors.password = 'La contraseña es obligatoria.'
+  else if (values.password.length < 6)
+    errors.password = 'La contraseña debe tener al menos 6 caracteres.'
+
+  if (!values.confirmPassword.trim())
+    errors.confirmPassword = 'Confirma tu contraseña.'
+  else if (values.confirmPassword !== values.password)
+    errors.confirmPassword = 'Las contraseñas no coinciden.'
 
   return errors
 }

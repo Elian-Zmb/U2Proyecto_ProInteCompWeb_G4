@@ -4,6 +4,7 @@ import type {
   ProposalView,
 } from '../../types'
 import { ProposalActions } from './ProposalActions'
+import { ProposalContact } from './ProposalContact'
 import { StatusBadge } from './StatusBadge'
 import { formatDate } from './format'
 
@@ -28,28 +29,37 @@ export function ProposalTableRow({
     'Habilidad eliminada'
 
   return (
-    <tr>
-      <td>
-        <strong>{offeredName}</strong>
-        {view.offered && <small>{view.offered.category}</small>}
-      </td>
-      <td>
-        <strong>{requestedName}</strong>
-        {view.requested && <small>{view.requested.category}</small>}
-      </td>
-      <td>{view.counterpart?.name ?? 'Estudiante'}</td>
-      <td className="message-cell">{view.proposal.message}</td>
-      <td>
-        <StatusBadge status={view.proposal.status} />
-      </td>
-      <td className="date-cell">{formatDate(view.proposal.createdAt)}</td>
-      <td>
-        <ProposalActions
-          view={view}
-          direction={direction}
-          onStatusChange={onStatusChange}
-        />
-      </td>
-    </tr>
+    <>
+      <tr>
+        <td>
+          <strong>{offeredName}</strong>
+          {view.offered && <small>{view.offered.category}</small>}
+        </td>
+        <td>
+          <strong>{requestedName}</strong>
+          {view.requested && <small>{view.requested.category}</small>}
+        </td>
+        <td>{view.counterpart?.name ?? 'Estudiante'}</td>
+        <td className="message-cell">{view.proposal.message}</td>
+        <td>
+          <StatusBadge status={view.proposal.status} />
+        </td>
+        <td className="date-cell">{formatDate(view.proposal.createdAt)}</td>
+        <td>
+          <ProposalActions
+            view={view}
+            direction={direction}
+            onStatusChange={onStatusChange}
+          />
+        </td>
+      </tr>
+      {view.proposal.status === 'Aceptada' && view.counterpart && (
+        <tr className="proposal-contact-row">
+          <td colSpan={7}>
+            <ProposalContact view={view} />
+          </td>
+        </tr>
+      )}
+    </>
   )
 }

@@ -17,6 +17,7 @@ import type {
   Proposal,
   ProposalDraft,
   ProposalStatus,
+  RegisterDraft,
   Skill,
   SkillDraft,
   Student,
@@ -25,6 +26,7 @@ import type {
 } from '../types'
 import {
   SkillSwapContext,
+  type RegisterResult,
   type SkillSwapContextValue,
 } from './skillSwapStore'
 
@@ -40,6 +42,7 @@ const EMPTY_STUDENT: Student = {
   interests: [],
   description: '',
   avatarColor: '#4f46e5',
+  whatsapp: '',
 }
 
 function getErrorMessage(error: unknown, fallback: string): string {
@@ -149,6 +152,27 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const register = useCallback(
+    async (draft: RegisterDraft): Promise<RegisterResult> => {
+      try {
+        const newStudent = await authService.register(draft)
+        setStudents((prev) => [...prev, newStudent])
+        setCurrentUserId(newStudent.id)
+        setError(null)
+        return { ok: true, student: newStudent }
+      } catch (actionError) {
+        return {
+          ok: false,
+          message: getErrorMessage(
+            actionError,
+            'No se pudo crear la cuenta. Intenta nuevamente.',
+          ),
+        }
+      }
+    },
+    [],
+  )
+
   const loginWithStudentId = useCallback(
     async (studentId: string) => {
       try {
@@ -243,9 +267,9 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
   )
 
   const updateSkill = useCallback(
-    async (id: string, draft: SkillDraft) => {
+    async (id: string, draft: SkillDraft, currentUserId: string) => {
       try {
-        const updated = await skillsService.update(id, draft)
+        const updated = await skillsService.update(id, draft, currentUserId)
         if (!updated) {
           handleActionError(
             null,
@@ -271,9 +295,9 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
   )
 
   const deleteSkill = useCallback(
-    async (id: string) => {
+    async (id: string, currentUserId: string) => {
       try {
-        const removed = await skillsService.remove(id)
+        const removed = await skillsService.remove(id, currentUserId)
         if (!removed) {
           handleActionError(
             null,
@@ -328,9 +352,13 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
   )
 
   const setProposalStatus = useCallback(
-    async (id: string, status: ProposalStatus) => {
+    async (id: string, status: ProposalStatus, currentUserId: string) => {
       try {
-        const updated = await proposalsService.updateStatus(id, status)
+        const updated = await proposalsService.updateStatus(
+          id,
+          status,
+          currentUserId,
+        )
         if (!updated) {
           handleActionError(
             null,
@@ -426,6 +454,7 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
       getStudent,
       getSkill,
       login,
+      register,
       loginWithStudentId,
       logout,
       changePassword,
@@ -454,6 +483,7 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
       getStudent,
       getSkill,
       login,
+      register,
       loginWithStudentId,
       logout,
       changePassword,

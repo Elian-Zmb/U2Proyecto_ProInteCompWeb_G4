@@ -27,6 +27,8 @@ export interface Student {
   interests: string[]
   description: string
   avatarColor: string
+  /** Número de WhatsApp normalizado (por ejemplo, 593991234567). */
+  whatsapp: string
 }
 
 export interface Skill {
@@ -88,17 +90,16 @@ export interface ProposalDraft {
 
 export type ProfileDraft = Pick<
   Student,
-  'name' | 'email' | 'career' | 'interests' | 'description'
+  'name' | 'email' | 'career' | 'interests' | 'description' | 'whatsapp'
 >
 
-export interface LoginDraft {
+/** Datos mínimos para crear una cuenta nueva (RF01). */
+export interface RegisterDraft {
+  name: string
+  career: string
   email: string
+  whatsapp: string
   password: string
-}
-
-export interface PasswordChangeDraft {
-  currentPassword: string
-  newPassword: string
 }
 
 export type ToastKind = 'success' | 'error' | 'info'

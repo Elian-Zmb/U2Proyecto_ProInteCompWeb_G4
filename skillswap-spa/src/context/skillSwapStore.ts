@@ -4,12 +4,17 @@ import type {
   Proposal,
   ProposalDraft,
   ProposalStatus,
+  RegisterDraft,
   Skill,
   SkillDraft,
   Student,
   ToastKind,
   ToastMessage,
 } from '../types'
+
+export type RegisterResult =
+  | { ok: true; student: Student }
+  | { ok: false; message: string }
 
 export interface SkillSwapContextValue {
   currentUser: Student | null
@@ -24,6 +29,7 @@ export interface SkillSwapContextValue {
   getStudent: (id: string) => Student | undefined
   getSkill: (id: string) => Skill | undefined
   login: (email: string, password: string) => Promise<boolean>
+  register: (draft: RegisterDraft) => Promise<RegisterResult>
   loginWithStudentId: (studentId: string) => Promise<boolean>
   logout: () => Promise<void>
   changePassword: (
@@ -31,10 +37,18 @@ export interface SkillSwapContextValue {
     newPassword: string,
   ) => Promise<boolean>
   addSkill: (draft: SkillDraft) => Promise<boolean>
-  updateSkill: (id: string, draft: SkillDraft) => Promise<boolean>
-  deleteSkill: (id: string) => Promise<boolean>
+  updateSkill: (
+    id: string,
+    draft: SkillDraft,
+    currentUserId: string,
+  ) => Promise<boolean>
+  deleteSkill: (id: string, currentUserId: string) => Promise<boolean>
   createProposal: (draft: ProposalDraft) => Promise<boolean>
-  setProposalStatus: (id: string, status: ProposalStatus) => Promise<boolean>
+  setProposalStatus: (
+    id: string,
+    status: ProposalStatus,
+    currentUserId: string,
+  ) => Promise<boolean>
   updateProfile: (draft: ProfileDraft) => Promise<boolean>
   resetDemoData: () => Promise<Student | null>
   reloadData: () => Promise<void>

@@ -11,6 +11,7 @@ const ana: Student = {
   interests: ['React'],
   description: 'Estudiante de sistemas.',
   avatarColor: '#4f46e5',
+  whatsapp: '593991234567',
 }
 
 const luis: Student = {
@@ -22,6 +23,7 @@ const luis: Student = {
   interests: ['Figma'],
   description: 'Diseñador de interfaces.',
   avatarColor: '#0ea5e9',
+  whatsapp: '593987654321',
 }
 
 const students = [ana, luis]

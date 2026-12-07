@@ -21,6 +21,7 @@ const student: Student = {
   interests: ['React'],
   description: 'Estudiante de sistemas.',
   avatarColor: '#4f46e5',
+  whatsapp: '593991234567',
 }
 
 const luis: Student = {
@@ -32,6 +33,7 @@ const luis: Student = {
   interests: ['Figma'],
   description: 'Diseñador de interfaces.',
   avatarColor: '#0ea5e9',
+  whatsapp: '593987654321',
 }
 
 const maria: Student = {
@@ -43,6 +45,7 @@ const maria: Student = {
   interests: ['SQL'],
   description: 'Estudiante de bases de datos.',
   avatarColor: '#ec4899',
+  whatsapp: '593998765432',
 }
 
 function makeSkill(

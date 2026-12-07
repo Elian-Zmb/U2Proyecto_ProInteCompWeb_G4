@@ -4,6 +4,7 @@ import type {
   ProposalView,
 } from '../../types'
 import { ProposalActions } from './ProposalActions'
+import { ProposalContact } from './ProposalContact'
 import { StatusBadge } from './StatusBadge'
 import { formatDate } from './format'
 
@@ -60,6 +61,7 @@ export function ProposalCard({
           <strong>Fecha:</strong> {formatDate(view.proposal.createdAt)}
         </span>
       </div>
+      <ProposalContact view={view} />
       <div className="proposal-card-footer">
         <ProposalActions
           view={view}

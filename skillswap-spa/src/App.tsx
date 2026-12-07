@@ -1,5 +1,6 @@
-import { AlertTriangle, ArrowLeftRight, RotateCcw, X } from 'lucide-react'
+import { AlertTriangle, RotateCcw, X } from 'lucide-react'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { BrandLogo } from './components/layout/BrandLogo'
 import { Footer } from './components/layout/Footer'
 import { Navbar } from './components/layout/Navbar'
 import { Toast } from './components/layout/Toast'
@@ -46,12 +47,7 @@ function PublicHeader() {
     <header className="site-header">
       <div className="nav-inner">
         <span className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            <ArrowLeftRight size={22} />
-          </span>
-          <span className="brand-name">
-            Skill<span>Swap</span>
-          </span>
+          <BrandLogo />
         </span>
       </div>
     </header>

@@ -54,11 +54,13 @@ La aplicación cuenta con cinco vistas principales conectadas mediante navegaci�
 | `/propuestas` | Propuestas | Enviar, revisar y cambiar el estado de propuestas |
 | `/perfil` | Mi perfil | Consultar y actualizar los datos personales y cambiar la contraseña |
 
-**Requerimientos funcionales implementados:** **RF03, RF04, RF05, RF06, RF08 y RF09** (además de autenticación simulada y cambio de contraseña).
+**Requerimientos funcionales implementados:** **RF01, RF03, RF04, RF05, RF06, RF08 y RF09** (además de autenticación simulada y cambio de contraseña).
 
 La Parte A incluye:
 
 - Inicio de sesión simulado en `/login` con formulario validado, opción para mostrar/ocultar contraseña, acceso rápido con un clic para las 6 cuentas de estudiantes y protección de rutas.
+- Registro de nuevos estudiantes (RF01) desde la pestaña **Crear cuenta** de `/login`, con validaciones, inicio de sesión automático y redirección a `/explorar`.
+- Contacto directo por correo y WhatsApp en propuestas aceptadas, con mensaje prearmado para coordinar la sesión.
 - Navegación funcional entre las cinco vistas de la SPA y botón de cierre de sesión en el `Navbar`.
 - Publicación, edición y eliminación de habilidades ofrecidas y solicitadas asociadas al estudiante activo.
 - Búsqueda y filtrado por texto, tipo, categoría y nivel.
@@ -106,7 +108,7 @@ skillswap-spa/
 | `SkillCard` | `components/skills/SkillCard.tsx` | `ExplorePage` (proponer) y `MySkillsPage` (editar/eliminar) |
 | `FormField` | `components/ui/FormField.tsx` | Formularios de habilidades, propuestas y perfil |
 
-También se incorporaron componentes de apoyo como `Avatar`, `Tabs`, `ConfirmDialog`, `StatCard`, `Navbar`, `PageHeader`, `Toast`, `Footer`, `ProposalTableRow`, `ProposalCard`, `ProposalActions` y `StatusBadge`.
+También se incorporaron componentes de apoyo como `Avatar`, `Tabs`, `ConfirmDialog`, `StatCard`, `BrandLogo`, `Navbar`, `PageHeader`, `Toast`, `Footer`, `ProposalTableRow`, `ProposalCard`, `ProposalContact`, `ProposalActions` y `StatusBadge`.
 
 #### Flujo unidireccional de datos
 
@@ -145,11 +147,11 @@ Esta separación prepara la migración de la Unidad 3: cuando exista una API RES
 | Archivo | Responsabilidad | Operaciones principales |
 |---|---|---|
 | `services/storageService.ts` | Helper genérico y tipado para `localStorage`, con `JSON.parse` protegido y manejo seguro de errores | `getItem`, `setItem`, `removeItem`, `clearAll` |
-| `services/authService.ts` | Gestión de sesión simulada e inicio de sesión por credenciales o cuenta demo | `getSessionStudentId`, `login`, `loginAsStudent`, `logout` |
-| `services/studentsService.ts` | Gestión de las 6 cuentas de estudiantes persistidas en `localStorage` | `getAll`, `getById`, `getByEmail`, `updateProfile`, `updatePassword`, `reset` |
+| `services/authService.ts` | Gestión de sesión simulada, inicio de sesión por credenciales o cuenta demo y registro de cuentas | `getSessionStudentId`, `login`, `register`, `loginAsStudent`, `logout` |
+| `services/studentsService.ts` | Gestión de las 6 cuentas de estudiantes persistidas en `localStorage` | `getAll`, `getById`, `getByEmail`, `updateProfile`, `register`, `updatePassword`, `reset` |
 | `services/skillsService.ts` | Encapsula las operaciones sobre habilidades asociadas al estudiante activo | `getAll`, `create`, `update`, `remove`, `reset` |
 | `services/proposalsService.ts` | Encapsula las operaciones sobre propuestas enviadas por el estudiante activo | `getAll`, `create`, `updateStatus`, `removeBySkill`, `reset` |
-| `services/profileService.ts` | Consulta y actualización del perfil del estudiante activo sobre `studentsService` | `getProfile`, `updateProfile`, `reset` |
+| `services/profileService.ts` | Actualización del perfil del estudiante activo sobre `studentsService` | `updateProfile`, `reset` |
 | `services/index.ts` | Exportación centralizada de todos los servicios | — |
 
 Todos los métodos públicos devuelven `Promise<T>` mediante funciones `async`, incluso cuando la respuesta es inmediata. Así se simula el contrato asíncrono de una API real.
@@ -169,13 +171,13 @@ Los servicios utilizan claves independientes para cada dominio:
 El contexto (`src/context/SkillSwapContext.tsx`) administra:
 
 - `currentUser` e `isAuthenticated`: estado de la sesión activa restaurada desde `authService.getSessionStudentId()`.
-- `login()`, `loginWithStudentId()`, `logout()` y `changePassword()`: acciones de autenticación y seguridad conectadas a los servicios.
+- `login()`, `register()`, `loginWithStudentId()`, `logout()` y `changePassword()`: acciones de autenticación, registro y seguridad conectadas a los servicios.
 - `isLoading`: indica la carga inicial de los datos y muestra una pantalla de espera.
 - `error`: conserva el mensaje de cualquier fallo y permite reintentar la carga o cerrar el aviso.
 - `reloadData()`: vuelve a consultar los servicios.
 - `resetDemoData()`: limpia las claves persistidas y restablece los datos de prueba iniciales manteniendo la sesión activa si existía.
 
-Las acciones `login`, `loginWithStudentId`, `logout`, `changePassword`, `addSkill`, `updateSkill`, `deleteSkill`, `createProposal`, `setProposalStatus` y `updateProfile` son asíncronas, actualizan el estado solo cuando el servicio confirma la operación y devuelven un booleano para que las páginas notifiquen el resultado correcto. Al eliminar una habilidad, el servicio de propuestas también elimina las propuestas asociadas para evitar referencias huérfanas.
+Las acciones `login`, `register`, `loginWithStudentId`, `logout`, `changePassword`, `addSkill`, `updateSkill`, `deleteSkill`, `createProposal`, `setProposalStatus` y `updateProfile` son asíncronas, actualizan el estado solo cuando el servicio confirma la operación y devuelven un booleano (o un resultado discriminado en `register`) para que las páginas notifiquen el resultado correcto. Las operaciones de edición/eliminación de habilidades y de respuesta a propuestas reciben el `currentUserId` y rechazan acciones sobre recursos ajenos o propuestas que ya no están pendientes. Al eliminar una habilidad, el servicio de propuestas también elimina las propuestas asociadas para evitar referencias huérfanas.
 
 ---
 
@@ -187,13 +189,15 @@ Se incorporó una suite de pruebas automatizadas con **Vitest** y **Testing Libr
 
 | Archivo | Tipo | Cobertura |
 |---|---|---|
-| `src/utils/validation.test.ts` | Unitaria | Validaciones de habilidad, propuesta, perfil, inicio de sesión (`validateLoginForm`) y cambio de contraseña (`validatePasswordForm`) |
+| `src/utils/validation.test.ts` | Unitaria | Validaciones de habilidad, propuesta, perfil con WhatsApp, inicio de sesión, registro (`validateRegisterForm`) y cambio de contraseña |
+| `src/utils/whatsapp.test.ts` | Unitaria | Normalización del número, mensaje prearmado y enlace `wa.me` codificado |
 | `src/utils/filterSkills.test.ts` | Unitaria | Búsqueda y filtrado por texto, categoría, nivel, tipo y exclusión del usuario activo |
 | `src/utils/groupSkillsByStudent.test.ts` | Unitaria | Agrupación de habilidades por estudiante entre ofrecidas y solicitadas |
+| `src/services/authorization.test.ts` | Unitaria | Rechazo de edición/eliminación de habilidades ajenas y de respuestas a propuestas no recibidas o ya respondidas |
 | `src/components/skills/SkillCard.test.tsx` | Componente | Renderizado en modo `explore` y `manage`, datos visibles y callbacks `onPropose`, `onEdit`, `onDelete` |
 | `src/components/skills/SkillFormModal.test.tsx` | Interacción UI | Envío inválido muestra errores visibles y no ejecuta `onSave`; envío válido dispara el guardado con los datos limpios |
 | `src/components/proposals/ProposalFormModal.test.tsx` | Interacción UI | Selección bidireccional de habilidades según tipo ofrecida/solicitada, validaciones y envío de propuesta |
-| `src/pages/LoginPage.test.tsx` | Interacción UI | Renderizado del formulario y las 6 cuentas rápidas, error visible ante credenciales inválidas, login válido y acceso rápido con 1 clic |
+| `src/pages/LoginPage.test.tsx` | Interacción UI | Formulario y 6 cuentas rápidas, credenciales inválidas, login válido, acceso rápido, registro exitoso y rechazo por correo duplicado |
 
 #### Cómo ejecutar las pruebas
 
@@ -294,7 +298,7 @@ npm run preview
 
 - La aplicación compila correctamente con `npm run build`.
 - El análisis estático finaliza sin errores ni advertencias con `npm run lint`.
-- Las pruebas automatizadas pasan con `npm run test` (**7 archivos y 33 pruebas automatizadas** con Vitest).
+- Las pruebas automatizadas pasan con `npm run test` (**9 archivos y 54 pruebas automatizadas** con Vitest).
 - Las cinco vistas (`/login`, `/explorar`, `/mis-habilidades`, `/propuestas` y `/perfil`) fueron verificadas en navegador sin errores de consola.
 - La autenticación simulada, el cambio de contraseña en `/perfil`, el cierre de sesión en el `Navbar`, el CRUD, las propuestas y el perfil funcionan a través de la capa de servicios, con persistencia por dominio en `localStorage`.
 - El restablecimiento de datos de ejemplo limpia las claves persistidas y recupera los datos simulados iniciales.

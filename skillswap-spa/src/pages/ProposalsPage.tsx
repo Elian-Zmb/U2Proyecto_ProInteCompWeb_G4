@@ -63,7 +63,7 @@ export function ProposalsPage() {
 
   const handleStatusChange = async (id: string, status: ProposalStatus) => {
     const name = allViews.find((view) => view.proposal.id === id)?.counterpart?.name
-    const success = await setProposalStatus(id, status)
+    const success = await setProposalStatus(id, status, student.id)
     if (!success) return
 
     notify(

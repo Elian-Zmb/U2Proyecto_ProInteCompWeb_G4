@@ -13,6 +13,7 @@ const owner: Student = {
   interests: ['React'],
   description: 'Estudiante de sistemas.',
   avatarColor: '#4f46e5',
+  whatsapp: '593991234567',
 }
 
 const skill: Skill = {

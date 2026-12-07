@@ -15,6 +15,7 @@ export const OTHER_STUDENTS: Student[] = [
     interests: ['Figma', 'UX', 'Prototipado'],
     description: 'Diseñador interfaces y estudiante de sistemas.',
     avatarColor: '#0ea5e9',
+    whatsapp: '593987654321',
   },
   {
     id: 'est-maria',
@@ -25,6 +26,7 @@ export const OTHER_STUDENTS: Student[] = [
     interests: ['Ilustración', 'Vector', 'Branding'],
     description: 'Me encanta crear identidades visuales.',
     avatarColor: '#ec4899',
+    whatsapp: '593998765432',
   },
   {
     id: 'est-diego',
@@ -35,6 +37,7 @@ export const OTHER_STUDENTS: Student[] = [
     interests: ['Arduino', 'Sensores', 'Robótica'],
     description: 'Armo prototipos electrónicos en mi tiempo libre.',
     avatarColor: '#f59e0b',
+    whatsapp: '593912345678',
   },
   {
     id: 'est-camila',
@@ -45,6 +48,7 @@ export const OTHER_STUDENTS: Student[] = [
     interests: ['Video', 'Color', 'Storytelling'],
     description: 'Edición de video y producción audiovisual.',
     avatarColor: '#8b5cf6',
+    whatsapp: '593967890123',
   },
   {
     id: 'est-jorge',
@@ -55,6 +59,7 @@ export const OTHER_STUDENTS: Student[] = [
     interests: ['Inglés', 'APIs', 'Spring Boot'],
     description: 'Backend, inglés técnico y café.',
     avatarColor: '#14b8a6',
+    whatsapp: '593984561237',
   },
 ]
 
@@ -68,6 +73,7 @@ export const initialProfile: Student = {
   description:
     'Estudiante de sexto semestre. Me gusta construir interfaces accesibles y aprender de mis compañeros.',
   avatarColor: '#4f46e5',
+  whatsapp: '593991234501',
 }
 
 export const initialStudents: Student[] = [initialProfile, ...OTHER_STUDENTS]

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
-  ArrowLeftRight,
   Compass,
   Layers,
   LogOut,
@@ -13,6 +12,7 @@ import {
 import { useSkillSwap } from '../../context/useSkillSwap'
 import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
+import { BrandLogo } from './BrandLogo'
 
 const NAV_ITEMS = [
   { to: '/explorar', label: 'Explorar', icon: Compass },
@@ -36,12 +36,7 @@ export function Navbar() {
     <header className="site-header">
       <div className="nav-inner">
         <NavLink to="/explorar" className="brand" aria-label="SkillSwap, inicio">
-          <span className="brand-mark" aria-hidden="true">
-            <ArrowLeftRight size={22} />
-          </span>
-          <span className="brand-name">
-            Skill<span>Swap</span>
-          </span>
+          <BrandLogo />
         </NavLink>
 
         <Button

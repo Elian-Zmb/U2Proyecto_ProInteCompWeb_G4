@@ -1363,6 +1363,61 @@
   padding-top: 12px;
 }
 
+.proposal-contact-row td {
+  padding-top: 0;
+}
+
+.proposal-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid #bbf7d0;
+  border-radius: var(--radius-sm);
+  background: var(--accepted-soft);
+}
+
+.proposal-contact-row .proposal-contact {
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+
+.proposal-contact-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--accepted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.proposal-contact-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.proposal-contact-mail {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.button--whatsapp {
+  background: #25d366;
+  color: #06301b;
+}
+
+.button--whatsapp:hover:not(:disabled) {
+  background: #1ebe5b;
+}
+
 /* ============================================================
    Perfil
    ============================================================ */
@@ -1492,6 +1547,13 @@
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   gap: 20px;
   align-items: start;
+}
+
+.login-panel-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
 }
 
 .login-form,

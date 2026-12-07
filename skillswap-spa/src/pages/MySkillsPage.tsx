@@ -35,7 +35,7 @@ export function MySkillsPage() {
 
   const handleSave = async (draft: SkillDraft) => {
     const success = editing
-      ? await updateSkill(editing.id, draft)
+      ? await updateSkill(editing.id, draft, student.id)
       : await addSkill(draft)
 
     if (!success) return
@@ -53,7 +53,7 @@ export function MySkillsPage() {
   const handleDelete = async () => {
     if (!deleting) return
 
-    const success = await deleteSkill(deleting.id)
+    const success = await deleteSkill(deleting.id, student.id)
     if (!success) return
 
     notify(`“${deleting.name}” se eliminó correctamente.`)

@@ -5,6 +5,7 @@ import {
   KeyRound,
   Layers,
   Mail,
+  MessageCircle,
   RotateCcw,
   Save,
   UserRound,
@@ -31,6 +32,7 @@ function toDraft(student: ProfileDraft): ProfileFormValues {
     name: student.name,
     email: student.email,
     career: student.career,
+    whatsapp: student.whatsapp,
     interests: student.interests.join(', '),
     description: student.description,
   }
@@ -45,6 +47,7 @@ const EMPTY_PASSWORD_FORM: PasswordFormValues = {
 export function ProfilePage() {
   const {
     student,
+    students,
     skills,
     proposals,
     updateProfile,
@@ -92,12 +95,26 @@ export function ProfilePage() {
       name: form.name.trim(),
       email: form.email.trim(),
       career: form.career.trim(),
+      whatsapp: form.whatsapp.trim(),
       interests: form.interests
         .split(',')
         .map((interest) => interest.trim())
         .filter(Boolean)
         .slice(0, 8),
       description: form.description.trim(),
+    }
+
+    const email = cleaned.email.toLowerCase()
+    const duplicate = students.some(
+      (item) =>
+        item.id !== student.id && item.email.trim().toLowerCase() === email,
+    )
+    if (duplicate) {
+      setErrors((prev) => ({
+        ...prev,
+        email: 'Ese correo ya está registrado por otro estudiante.',
+      }))
+      return
     }
 
     const success = await updateProfile(cleaned)
@@ -189,6 +206,30 @@ export function ProfilePage() {
                 aria-invalid={Boolean(errors.email)}
                 aria-describedby={
                   errors.email ? 'profile-email-error' : undefined
+                }
+              />
+            </FormField>
+
+            <FormField
+              id="profile-whatsapp"
+              label="WhatsApp"
+              required
+              error={errors.whatsapp}
+              hint="Ej: 593991234567"
+            >
+              <input
+                id="profile-whatsapp"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={form.whatsapp}
+                onChange={(event) =>
+                  setField('whatsapp', event.target.value)
+                }
+                placeholder="593991234567"
+                aria-invalid={Boolean(errors.whatsapp)}
+                aria-describedby={
+                  errors.whatsapp ? 'profile-whatsapp-error' : undefined
                 }
               />
             </FormField>
@@ -356,6 +397,9 @@ export function ProfilePage() {
             </span>
             <p className="profile-email">
               <Mail size={14} aria-hidden="true" /> {student.email}
+            </p>
+            <p className="profile-email">
+              <MessageCircle size={14} aria-hidden="true" /> {student.whatsapp}
             </p>
             <p className="profile-description">{student.description}</p>
             <div className="interest-chips">

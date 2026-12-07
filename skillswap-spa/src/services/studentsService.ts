@@ -1,14 +1,44 @@
 import { initialStudents } from '../data/seed'
-import type { ProfileDraft, Student } from '../types'
+import type { ProfileDraft, RegisterDraft, Student } from '../types'
 import { getItem, removeItem, setItem, STORAGE_KEYS } from './storageService'
+
+const AVATAR_COLORS = [
+  '#4f46e5',
+  '#0ea5e9',
+  '#ec4899',
+  '#f59e0b',
+  '#8b5cf6',
+  '#14b8a6',
+]
 
 function clone<T>(value: T): T {
   return structuredClone(value)
 }
 
+function makeStudentId(): string {
+  return `est-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+}
+
+function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase()
+}
+
+/**
+ * Completa campos agregados después del seed para no romper datos previos
+ * guardados en `skillswap:students:v1` (por ejemplo, estudiantes sin WhatsApp).
+ */
+function withSafeDefaults(student: Student): Student {
+  if (student.whatsapp && student.whatsapp.trim()) return student
+
+  const seedMatch = initialStudents.find((item) => item.id === student.id)
+  return { ...student, whatsapp: seedMatch?.whatsapp ?? '' }
+}
+
 /** Devuelve todos los estudiantes persistidos; si no hay datos, usa el seed. */
 export async function getAll(): Promise<Student[]> {
-  return getItem<Student[]>(STORAGE_KEYS.students, clone(initialStudents))
+  return getItem<Student[]>(STORAGE_KEYS.students, clone(initialStudents)).map(
+    withSafeDefaults,
+  )
 }
 
 /** Busca un estudiante por su identificador. */
@@ -19,10 +49,10 @@ export async function getById(id: string): Promise<Student | undefined> {
 
 /** Busca un estudiante por su correo electrónico (insensible a mayúsculas). */
 export async function getByEmail(email: string): Promise<Student | undefined> {
-  const normalized = email.trim().toLowerCase()
+  const normalized = normalizeEmail(email)
   const students = await getAll()
   return students.find(
-    (student) => student.email.trim().toLowerCase() === normalized,
+    (student) => normalizeEmail(student.email) === normalized,
   )
 }
 
@@ -35,12 +65,57 @@ export async function updateProfile(
   const existing = students.find((student) => student.id === id)
   if (!existing) return null
 
-  const updated: Student = { ...existing, ...draft }
+  const email = normalizeEmail(draft.email)
+  const duplicate = students.some(
+    (student) => student.id !== id && normalizeEmail(student.email) === email,
+  )
+  if (duplicate) {
+    throw new Error(
+      'Ese correo ya está registrado por otro estudiante. Usa uno diferente.',
+    )
+  }
+
+  const updated: Student = {
+    ...existing,
+    ...draft,
+    email,
+    whatsapp: draft.whatsapp.trim(),
+  }
   setItem(
     STORAGE_KEYS.students,
     students.map((student) => (student.id === id ? updated : student)),
   )
   return updated
+}
+
+/** Crea una cuenta nueva y la persiste (RF01). */
+export async function register(draft: RegisterDraft): Promise<Student> {
+  const students = await getAll()
+  const email = normalizeEmail(draft.email)
+  const duplicate = students.some(
+    (student) => normalizeEmail(student.email) === email,
+  )
+  if (duplicate) {
+    throw new Error(
+      'Ese correo ya está registrado. Inicia sesión o utiliza otro correo.',
+    )
+  }
+
+  const id = makeStudentId()
+  const student: Student = {
+    id,
+    name: draft.name.trim(),
+    email,
+    password: draft.password,
+    career: draft.career.trim(),
+    interests: [],
+    description: `Estudiante de ${draft.career.trim()}. Me interesa intercambiar conocimientos en SkillSwap.`,
+    avatarColor: AVATAR_COLORS[students.length % AVATAR_COLORS.length],
+    whatsapp: draft.whatsapp.trim(),
+  }
+
+  setItem(STORAGE_KEYS.students, [...students, student])
+  return student
 }
 
 /** Valida la contraseña actual y actualiza la contraseña del estudiante. */

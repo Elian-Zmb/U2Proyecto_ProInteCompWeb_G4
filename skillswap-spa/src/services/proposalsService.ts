@@ -1,5 +1,6 @@
 import { initialProposals } from '../data/seed'
 import type { Proposal, ProposalDraft, ProposalStatus } from '../types'
+import * as skillsService from './skillsService'
 import { getItem, removeItem, setItem, STORAGE_KEYS } from './storageService'
 
 function clone<T>(value: T): T {
@@ -38,14 +39,23 @@ export async function create(
   return proposal
 }
 
-/** Cambia el estado de una propuesta. Devuelve null si no existe. */
+/** Cambia el estado de una propuesta. Solo puede hacerlo el receptor pendiente. */
 export async function updateStatus(
   id: string,
   status: ProposalStatus,
+  currentUserId: string,
 ): Promise<Proposal | null> {
   const proposals = await getAll()
   const existing = proposals.find((proposal) => proposal.id === id)
   if (!existing) return null
+
+  const receiverId = await getReceiverId(existing)
+  if (receiverId !== currentUserId) {
+    throw new Error('Solo el estudiante receptor puede responder esta propuesta.')
+  }
+  if (existing.status !== 'Pendiente') {
+    throw new Error('Esta propuesta ya fue respondida y no puede cambiar de estado.')
+  }
 
   const updated: Proposal = { ...existing, status }
   setItem(
@@ -53,6 +63,16 @@ export async function updateStatus(
     proposals.map((proposal) => (proposal.id === id ? updated : proposal)),
   )
   return updated
+}
+
+/**
+ * Resuelve al receptor de una propuesta. Las propuestas nuevas guardan
+ * `counterpartId`; las antiguas lo derivan del dueño de la habilidad solicitada.
+ */
+async function getReceiverId(proposal: Proposal): Promise<string | undefined> {
+  if (proposal.counterpartId) return proposal.counterpartId
+  const skills = await skillsService.getAll()
+  return skills.find((skill) => skill.id === proposal.requestedSkillId)?.ownerId
 }
 
 /**

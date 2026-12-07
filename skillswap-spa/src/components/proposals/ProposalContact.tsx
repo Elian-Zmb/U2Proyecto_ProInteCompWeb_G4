@@ -1,0 +1,58 @@
+import { Mail, MessageCircle } from 'lucide-react'
+import type { ProposalView } from '../../types'
+import { isValidWhatsapp } from '../../utils/validation'
+import { buildProposalWhatsappLink } from '../../utils/whatsapp'
+
+interface ProposalContactProps {
+  view: ProposalView
+}
+
+/**
+ * Datos de contacto de la contraparte. Solo se muestran cuando la propuesta
+ * fue aceptada; en estados Pendiente o Rechazada el componente no renderiza.
+ */
+export function ProposalContact({ view }: ProposalContactProps) {
+  if (view.proposal.status !== 'Aceptada' || !view.counterpart) return null
+
+  const counterpart = view.counterpart
+  const offeredSkill =
+    view.proposal.offeredSkillName ??
+    view.offered?.name ??
+    'la habilidad ofrecida'
+  const requestedSkill =
+    view.proposal.requestedSkillName ??
+    view.requested?.name ??
+    'la habilidad solicitada'
+
+  const whatsappLink = isValidWhatsapp(counterpart.whatsapp)
+    ? buildProposalWhatsappLink(counterpart.whatsapp, {
+        recipientName: counterpart.name,
+        offeredSkill,
+        requestedSkill,
+      })
+    : null
+
+  return (
+    <div className="proposal-contact">
+      <p className="proposal-contact-title">
+        <MessageCircle size={15} aria-hidden="true" /> Contacto directo con{' '}
+        {counterpart.name}
+      </p>
+      <div className="proposal-contact-links">
+        <a className="proposal-contact-mail" href={`mailto:${counterpart.email}`}>
+          <Mail size={14} aria-hidden="true" /> {counterpart.email}
+        </a>
+        {whatsappLink && (
+          <a
+            className="button button--whatsapp button--sm"
+            href={whatsappLink}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <MessageCircle size={15} aria-hidden="true" /> Contactar por WhatsApp
+          </a>
+        )}
+      </div>
+    </div>
+  )
+}
