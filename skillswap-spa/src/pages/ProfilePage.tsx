@@ -16,8 +16,10 @@ import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { FormField } from '../components/ui/FormField'
+import { RatingStars } from '../components/ui/RatingStars'
 import { useSkillSwap } from '../context/useSkillSwap'
 import type { ProfileDraft } from '../types'
+import { getStudentRating } from '../utils/reputation'
 import {
   validatePasswordForm,
   validateProfileForm,
@@ -50,6 +52,7 @@ export function ProfilePage() {
     students,
     skills,
     proposals,
+    reviews,
     updateProfile,
     changePassword,
     notify,
@@ -68,6 +71,7 @@ export function ProfilePage() {
   const myProposalsCount = proposals.filter(
     (proposal) => proposal.senderId === student.id,
   ).length
+  const myRating = getStudentRating(reviews, student.id)
 
   const setField = <K extends keyof ProfileFormValues>(
     field: K,
@@ -395,6 +399,13 @@ export function ProfilePage() {
             <span className="profile-career">
               <GraduationCap size={15} aria-hidden="true" /> {student.career}
             </span>
+            {myRating && (
+              <RatingStars
+                average={myRating.average}
+                count={myRating.count}
+                className="profile-rating"
+              />
+            )}
             <p className="profile-email">
               <Mail size={14} aria-hidden="true" /> {student.email}
             </p>

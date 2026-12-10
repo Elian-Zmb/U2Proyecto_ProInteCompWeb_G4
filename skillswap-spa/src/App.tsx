@@ -12,6 +12,7 @@ import { LoginPage } from './pages/LoginPage'
 import { MySkillsPage } from './pages/MySkillsPage'
 import { ProposalsPage } from './pages/ProposalsPage'
 import { ProfilePage } from './pages/ProfilePage'
+import { SessionsPage } from './pages/SessionsPage'
 import './App.css'
 
 function ErrorBanner() {
@@ -75,6 +76,7 @@ function AppContent() {
             <Route path="/explorar" element={<ExplorePage />} />
             <Route path="/mis-habilidades" element={<MySkillsPage />} />
             <Route path="/propuestas" element={<ProposalsPage />} />
+            <Route path="/sesiones" element={<SessionsPage />} />
             <Route
               path="/perfil"
               element={<ProfilePage key={student.id} />}

@@ -13,10 +13,20 @@ export const SKILL_TYPES = ['Ofrecida', 'Solicitada'] as const
 
 export const PROPOSAL_STATUSES = ['Pendiente', 'Aceptada', 'Rechazada'] as const
 
+export const SESSION_MODALITIES = ['Virtual', 'Presencial'] as const
+
+export const SESSION_STATUSES = [
+  'Programada',
+  'Completada',
+  'Cancelada',
+] as const
+
 export type Category = (typeof CATEGORIES)[number]
 export type Level = (typeof LEVELS)[number]
 export type SkillType = (typeof SKILL_TYPES)[number]
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number]
+export type SessionModality = (typeof SESSION_MODALITIES)[number]
+export type SessionStatus = (typeof SESSION_STATUSES)[number]
 
 export interface Student {
   id: string
@@ -100,6 +110,48 @@ export interface RegisterDraft {
   email: string
   whatsapp: string
   password: string
+}
+
+/** Sesión de intercambio acordada a partir de una propuesta aceptada (RF10). */
+export interface LearningSession {
+  id: string
+  proposalId: string
+  /** Fecha en formato YYYY-MM-DD. */
+  date: string
+  /** Hora en formato HH:mm. */
+  time: string
+  durationMinutes: number
+  modality: SessionModality
+  locationOrLink?: string
+  status: SessionStatus
+  createdBy: string
+  updatedAt: string
+}
+
+export type SessionDraft = Pick<
+  LearningSession,
+  'proposalId' | 'date' | 'time' | 'durationMinutes' | 'modality'
+> & {
+  locationOrLink?: string
+}
+
+/** Evaluación de 1 a 5 estrellas entre participantes de una sesión (RF11). */
+export interface SessionReview {
+  id: string
+  sessionId: string
+  proposalId: string
+  reviewerId: string
+  reviewedStudentId: string
+  /** Entero entre 1 y 5. */
+  rating: number
+  comment?: string
+  createdAt: string
+}
+
+export interface ReviewDraft {
+  sessionId: string
+  rating: number
+  comment?: string
 }
 
 export type ToastKind = 'success' | 'error' | 'info'

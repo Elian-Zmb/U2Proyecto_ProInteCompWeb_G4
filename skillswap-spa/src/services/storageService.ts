@@ -13,6 +13,8 @@ export const STORAGE_KEYS = {
   session: 'skillswap:session:v1',
   skills: 'skillswap:skills:v1',
   proposals: 'skillswap:proposals:v1',
+  sessions: 'skillswap:sessions:v1',
+  reviews: 'skillswap:reviews:v1',
 } as const
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS]

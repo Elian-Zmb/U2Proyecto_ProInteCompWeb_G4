@@ -9,15 +9,22 @@ import {
   authService,
   profileService,
   proposalsService,
+  reviewsService,
+  sessionsService,
   skillsService,
   studentsService,
 } from '../services'
 import type {
+  LearningSession,
   ProfileDraft,
   Proposal,
   ProposalDraft,
   ProposalStatus,
   RegisterDraft,
+  ReviewDraft,
+  SessionDraft,
+  SessionReview,
+  SessionStatus,
   Skill,
   SkillDraft,
   Student,
@@ -55,6 +62,8 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
   const [skills, setSkills] = useState<Skill[]>([])
   const [proposals, setProposals] = useState<Proposal[]>([])
+  const [sessions, setSessions] = useState<LearningSession[]>([])
+  const [reviews, setReviews] = useState<SessionReview[]>([])
   const [toast, setToast] = useState<ToastMessage | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -69,13 +78,21 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
 
   const loadData = useCallback(async () => {
     try {
-      const [sessionId, allStudents, loadedSkills, loadedProposals] =
-        await Promise.all([
-          authService.getSessionStudentId(),
-          studentsService.getAll(),
-          skillsService.getAll(),
-          proposalsService.getAll(),
-        ])
+      const [
+        sessionId,
+        allStudents,
+        loadedSkills,
+        loadedProposals,
+        loadedSessions,
+        loadedReviews,
+      ] = await Promise.all([
+        authService.getSessionStudentId(),
+        studentsService.getAll(),
+        skillsService.getAll(),
+        proposalsService.getAll(),
+        sessionsService.getAll(),
+        reviewsService.getAll(),
+      ])
 
       const hasValidSession =
         sessionId !== null &&
@@ -89,6 +106,8 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
       setCurrentUserId(hasValidSession ? sessionId : null)
       setSkills(loadedSkills)
       setProposals(loadedProposals)
+      setSessions(loadedSessions)
+      setReviews(loadedReviews)
       setError(null)
     } catch (loadError) {
       setError(
@@ -383,6 +402,123 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
     [handleActionError],
   )
 
+  const createSession = useCallback(
+    async (draft: SessionDraft) => {
+      if (!currentUser) {
+        handleActionError(null, 'Debes iniciar sesión para programar sesiones.')
+        return false
+      }
+
+      try {
+        const created = await sessionsService.create(draft, currentUser.id)
+        setSessions((prev) => [created, ...prev])
+        setError(null)
+        return true
+      } catch (actionError) {
+        handleActionError(
+          actionError,
+          'No se pudo programar la sesión. Intenta nuevamente.',
+        )
+        return false
+      }
+    },
+    [currentUser, handleActionError],
+  )
+
+  const updateSession = useCallback(
+    async (id: string, draft: SessionDraft) => {
+      if (!currentUser) {
+        handleActionError(null, 'Debes iniciar sesión para editar sesiones.')
+        return false
+      }
+
+      try {
+        const updated = await sessionsService.update(
+          id,
+          draft,
+          currentUser.id,
+        )
+        if (!updated) {
+          handleActionError(null, 'La sesión que intentas editar ya no existe.')
+          return false
+        }
+
+        setSessions((prev) =>
+          prev.map((session) => (session.id === id ? updated : session)),
+        )
+        setError(null)
+        return true
+      } catch (actionError) {
+        handleActionError(
+          actionError,
+          'No se pudo actualizar la sesión. Intenta nuevamente.',
+        )
+        return false
+      }
+    },
+    [currentUser, handleActionError],
+  )
+
+  const setSessionStatus = useCallback(
+    async (id: string, status: SessionStatus) => {
+      if (!currentUser) {
+        handleActionError(null, 'Debes iniciar sesión para cambiar una sesión.')
+        return false
+      }
+
+      try {
+        const updated = await sessionsService.updateStatus(
+          id,
+          status,
+          currentUser.id,
+        )
+        if (!updated) {
+          handleActionError(
+            null,
+            'La sesión que intentas actualizar ya no existe.',
+          )
+          return false
+        }
+
+        setSessions((prev) =>
+          prev.map((session) => (session.id === id ? updated : session)),
+        )
+        setError(null)
+        return true
+      } catch (actionError) {
+        handleActionError(
+          actionError,
+          'No se pudo actualizar el estado de la sesión.',
+        )
+        return false
+      }
+    },
+    [currentUser, handleActionError],
+  )
+
+  const createReview = useCallback(
+    async (draft: ReviewDraft) => {
+      if (!currentUser) {
+        handleActionError(null, 'Debes iniciar sesión para evaluar a tu contraparte.')
+        return false
+      }
+
+      try {
+        const created = await reviewsService.create(draft, currentUser.id)
+        setReviews((prev) => [created, ...prev])
+        setError(null)
+        return true
+      } catch (actionError) {
+        handleActionError(
+          actionError,
+          'No se pudo registrar la evaluación. Intenta nuevamente.',
+        )
+        return false
+      }
+    },
+    [currentUser, handleActionError],
+  )
+
   const updateProfile = useCallback(
     async (draft: ProfileDraft) => {
       if (!currentUser) {
@@ -418,15 +554,25 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
 
   const resetDemoData = useCallback(async () => {
     try {
-      const [freshStudents, freshSkills, freshProposals] = await Promise.all([
+      const [
+        freshStudents,
+        freshSkills,
+        freshProposals,
+        freshSessions,
+        freshReviews,
+      ] = await Promise.all([
         profileService.reset(),
         skillsService.reset(),
         proposalsService.reset(),
+        sessionsService.reset(),
+        reviewsService.reset(),
       ])
 
       setStudents(freshStudents)
       setSkills(freshSkills)
       setProposals(freshProposals)
+      setSessions(freshSessions)
+      setReviews(freshReviews)
       setError(null)
 
       if (!currentUserId) return null
@@ -448,6 +594,8 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
       students,
       skills,
       proposals,
+      sessions,
+      reviews,
       toast,
       isLoading,
       error,
@@ -463,6 +611,10 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
       deleteSkill,
       createProposal,
       setProposalStatus,
+      createSession,
+      updateSession,
+      setSessionStatus,
+      createReview,
       updateProfile,
       resetDemoData,
       reloadData,
@@ -477,6 +629,8 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
       students,
       skills,
       proposals,
+      sessions,
+      reviews,
       toast,
       isLoading,
       error,
@@ -492,6 +646,10 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
       deleteSkill,
       createProposal,
       setProposalStatus,
+      createSession,
+      updateSession,
+      setSessionStatus,
+      createReview,
       updateProfile,
       resetDemoData,
       reloadData,

@@ -1,4 +1,6 @@
-import { Mail, MessageCircle } from 'lucide-react'
+import { CalendarCheck, CalendarPlus, Mail, MessageCircle } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { useSkillSwap } from '../../context/useSkillSwap'
 import type { ProposalView } from '../../types'
 import { isValidWhatsapp } from '../../utils/validation'
 import { buildProposalWhatsappLink } from '../../utils/whatsapp'
@@ -12,7 +14,14 @@ interface ProposalContactProps {
  * fue aceptada; en estados Pendiente o Rechazada el componente no renderiza.
  */
 export function ProposalContact({ view }: ProposalContactProps) {
+  const { sessions } = useSkillSwap()
+
   if (view.proposal.status !== 'Aceptada' || !view.counterpart) return null
+
+  const activeSession = sessions.find(
+    (session) =>
+      session.proposalId === view.proposal.id && session.status !== 'Cancelada',
+  )
 
   const counterpart = view.counterpart
   const offeredSkill =
@@ -52,6 +61,20 @@ export function ProposalContact({ view }: ProposalContactProps) {
             <MessageCircle size={15} aria-hidden="true" /> Contactar por WhatsApp
           </a>
         )}
+        <Link
+          to="/sesiones"
+          className="button button--primary button--sm proposal-session-link"
+        >
+          {activeSession ? (
+            <>
+              <CalendarCheck size={15} aria-hidden="true" /> Ver sesión
+            </>
+          ) : (
+            <>
+              <CalendarPlus size={15} aria-hidden="true" /> Programar sesión
+            </>
+          )}
+        </Link>
       </div>
     </div>
   )

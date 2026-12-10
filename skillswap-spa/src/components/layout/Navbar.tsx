@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
+  CalendarDays,
   Compass,
   Layers,
   LogOut,
@@ -18,6 +19,7 @@ const NAV_ITEMS = [
   { to: '/explorar', label: 'Explorar', icon: Compass },
   { to: '/mis-habilidades', label: 'Mis habilidades', icon: Layers },
   { to: '/propuestas', label: 'Propuestas', icon: Send },
+  { to: '/sesiones', label: 'Agenda', icon: CalendarDays },
   { to: '/perfil', label: 'Mi perfil', icon: UserRound },
 ] as const
 

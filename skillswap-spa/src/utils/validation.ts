@@ -3,6 +3,7 @@ import type {
   Level,
   ProfileDraft,
   RegisterDraft,
+  SessionModality,
   SkillDraft,
   SkillType,
 } from '../types'
@@ -44,6 +45,26 @@ export type RegisterFormErrors = Partial<
   Record<keyof RegisterFormValues, string>
 >
 
+export interface SessionFormValues {
+  proposalId: string
+  date: string
+  time: string
+  durationMinutes: string | number
+  modality: SessionModality | ''
+  locationOrLink: string
+}
+
+export type SessionFormErrors = Partial<Record<keyof SessionFormValues, string>>
+
+export interface ReviewFormValues {
+  rating: string | number
+  comment: string
+}
+
+export type ReviewFormErrors = Partial<Record<keyof ReviewFormValues, string>>
+
+export const MAX_REVIEW_COMMENT_LENGTH = 300
+
 export interface PasswordFormValues {
   currentPassword: string
   newPassword: string
@@ -63,6 +84,81 @@ export function isValidWhatsapp(value: string): boolean {
 
   const digits = trimmed.replace(/[\s()+-]/g, '')
   return /^\d{10,15}$/.test(digits)
+}
+
+/** Comprueba una fecha en formato YYYY-MM-DD que además exista en el calendario. */
+export function isValidDateString(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const parsed = new Date(`${value}T00:00:00`)
+  return (
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value
+  )
+}
+
+/** Comprueba una hora en formato HH:mm de 24 horas. */
+export function isValidTimeString(value: string): boolean {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
+}
+
+export function validateSessionForm(
+  values: SessionFormValues,
+): SessionFormErrors {
+  const errors: SessionFormErrors = {}
+
+  if (!values.proposalId)
+    errors.proposalId = 'Selecciona una propuesta aceptada para la sesión.'
+
+  if (!values.date.trim()) errors.date = 'La fecha de la sesión es obligatoria.'
+  else if (!isValidDateString(values.date.trim()))
+    errors.date = 'Ingresa una fecha válida en formato AAAA-MM-DD.'
+
+  if (!values.time.trim()) errors.time = 'La hora de la sesión es obligatoria.'
+  else if (!isValidTimeString(values.time.trim()))
+    errors.time = 'Ingresa una hora válida en formato HH:mm.'
+
+  const rawDuration =
+    typeof values.durationMinutes === 'number'
+      ? values.durationMinutes
+      : values.durationMinutes.trim()
+  if (rawDuration === '')
+    errors.durationMinutes = 'La duración de la sesión es obligatoria.'
+  else {
+    const duration =
+      typeof rawDuration === 'number' ? rawDuration : Number(rawDuration)
+    if (!Number.isFinite(duration) || !Number.isInteger(duration))
+      errors.durationMinutes = 'Ingresa una duración válida en minutos.'
+    else if (duration < 1 || duration > 480)
+      errors.durationMinutes =
+        'La duración debe estar entre 1 y 480 minutos (RNF04).'
+  }
+
+  if (!values.modality)
+    errors.modality = 'Selecciona la modalidad de la sesión.'
+
+  return errors
+}
+
+export function validateReviewForm(
+  values: ReviewFormValues,
+): ReviewFormErrors {
+  const errors: ReviewFormErrors = {}
+
+  const rawRating =
+    typeof values.rating === 'number' ? values.rating : values.rating.trim()
+  if (rawRating === '')
+    errors.rating = 'Selecciona una calificación de 1 a 5 estrellas.'
+  else {
+    const rating = typeof rawRating === 'number' ? rawRating : Number(rawRating)
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5)
+      errors.rating =
+        'La calificación debe ser un entero entre 1 y 5 estrellas (RNF04).'
+  }
+
+  if (values.comment.trim().length > MAX_REVIEW_COMMENT_LENGTH)
+    errors.comment = `El comentario no puede superar los ${MAX_REVIEW_COMMENT_LENGTH} caracteres.`
+
+  return errors
 }
 
 export function validateSkillForm(values: SkillFormValues): SkillFormErrors {

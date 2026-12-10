@@ -1697,6 +1697,265 @@
 }
 
 /* ============================================================
+   Sesiones de intercambio y reputación (RF10 / RF11)
+   ============================================================ */
+.rating-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
+.rating-stars-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  color: #f59e0b;
+}
+
+.rating-star {
+  color: #cbd5e1;
+}
+
+.rating-star--filled {
+  color: #f59e0b;
+}
+
+.rating-value {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.rating-count {
+  font-weight: 500;
+}
+
+.profile-rating {
+  margin-top: 6px;
+  justify-content: center;
+}
+
+.student-explore-rating {
+  margin-top: 3px;
+}
+
+.proposal-session-link {
+  text-decoration: none;
+}
+
+.session-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.session-summary span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.session-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.session-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px;
+}
+
+.session-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.session-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.session-person > div {
+  min-width: 0;
+}
+
+.session-person-name {
+  margin: 2px 0 0;
+  font-size: 1.08rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.session-person-career {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.session-exchange {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+
+.session-exchange > div {
+  min-width: 0;
+}
+
+.session-exchange strong {
+  display: block;
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+
+.session-exchange > span {
+  color: var(--text-muted);
+  font-size: 1rem;
+}
+
+.session-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.session-meta dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+
+.session-meta dd {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.session-location {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.session-location a {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.session-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.session-review-done {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.session-rating {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-weight: 650;
+}
+
+.session-rating-text {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.session-cancelled {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.review-label {
+  font-weight: 650;
+  font-size: 0.85rem;
+}
+
+.review-star-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.review-star-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+
+.review-star-button:hover {
+  background: var(--surface-soft);
+  color: #f59e0b;
+}
+
+.review-star-button--active {
+  color: #f59e0b;
+}
+
+.review-star-button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.review-rating-value {
+  margin-left: 6px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+/* ============================================================
    Responsive: tablet y móvil
    ============================================================ */
 @media (max-width: 1024px) {
@@ -1795,6 +2054,10 @@
   .profile-preview {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .session-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 560px) {
@@ -1874,6 +2137,27 @@
   .exchange-summary > svg {
     justify-self: center;
     transform: rotate(90deg);
+  }
+
+  .session-exchange {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .session-exchange > span {
+    justify-self: center;
+    transform: rotate(90deg);
+  }
+
+  .session-meta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .session-actions .button {
+    flex: 1;
+  }
+
+  .proposal-session-link {
+    width: 100%;
   }
 
   .modal {

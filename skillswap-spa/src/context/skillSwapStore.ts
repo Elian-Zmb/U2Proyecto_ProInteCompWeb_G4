@@ -1,10 +1,15 @@
 import { createContext } from 'react'
 import type {
+  LearningSession,
   ProfileDraft,
   Proposal,
   ProposalDraft,
   ProposalStatus,
   RegisterDraft,
+  ReviewDraft,
+  SessionDraft,
+  SessionReview,
+  SessionStatus,
   Skill,
   SkillDraft,
   Student,
@@ -23,6 +28,8 @@ export interface SkillSwapContextValue {
   students: Student[]
   skills: Skill[]
   proposals: Proposal[]
+  sessions: LearningSession[]
+  reviews: SessionReview[]
   toast: ToastMessage | null
   isLoading: boolean
   error: string | null
@@ -49,6 +56,10 @@ export interface SkillSwapContextValue {
     status: ProposalStatus,
     currentUserId: string,
   ) => Promise<boolean>
+  createSession: (draft: SessionDraft) => Promise<boolean>
+  updateSession: (id: string, draft: SessionDraft) => Promise<boolean>
+  setSessionStatus: (id: string, status: SessionStatus) => Promise<boolean>
+  createReview: (draft: ReviewDraft) => Promise<boolean>
   updateProfile: (draft: ProfileDraft) => Promise<boolean>
   resetDemoData: () => Promise<Student | null>
   reloadData: () => Promise<void>

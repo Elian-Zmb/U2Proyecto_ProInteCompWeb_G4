@@ -1,4 +1,10 @@
-import type { Proposal, Skill, Student } from '../types'
+import type {
+  LearningSession,
+  Proposal,
+  SessionReview,
+  Skill,
+  Student,
+} from '../types'
 
 export const CURRENT_STUDENT_ID = 'est-ana'
 
@@ -295,5 +301,51 @@ export const initialProposals: Proposal[] = [
       'A cambio de ilustración vectorial, ¿me ayudas a normalizar las tablas de mi base de datos?',
     status: 'Aceptada',
     createdAt: '2026-11-06T13:25:00',
+  },
+]
+
+/**
+ * Sesiones de intercambio iniciales (RF10). Se vinculan únicamente a
+ * propuestas aceptadas del seed: pr-2 (Ana ↔ Diego) y pr-6 (María ↔ Ana).
+ */
+export const initialSessions: LearningSession[] = [
+  {
+    id: 'ses-1',
+    proposalId: 'pr-2',
+    date: '2026-12-18',
+    time: '18:00',
+    durationMinutes: 60,
+    modality: 'Virtual',
+    locationOrLink: 'https://meet.google.com/skillswap-ana-diego',
+    status: 'Programada',
+    createdBy: CURRENT_STUDENT_ID,
+    updatedAt: '2026-12-01T10:00:00',
+  },
+  {
+    id: 'ses-2',
+    proposalId: 'pr-6',
+    date: '2026-11-28',
+    time: '16:00',
+    durationMinutes: 90,
+    modality: 'Presencial',
+    locationOrLink: 'Biblioteca ESPE, sala 3',
+    status: 'Completada',
+    createdBy: 'est-maria',
+    updatedAt: '2026-11-29T09:00:00',
+  },
+]
+
+/** Evaluación inicial (RF11) de María hacia Ana por la sesión completada. */
+export const initialReviews: SessionReview[] = [
+  {
+    id: 'rev-1',
+    sessionId: 'ses-2',
+    proposalId: 'pr-6',
+    reviewerId: 'est-maria',
+    reviewedStudentId: CURRENT_STUDENT_ID,
+    rating: 5,
+    comment:
+      'Ana explicó las consultas y la normalización con ejemplos claros. Repetiría el intercambio.',
+    createdAt: '2026-11-29T09:10:00',
   },
 ]

@@ -69,7 +69,9 @@ export async function updateStatus(
  * Resuelve al receptor de una propuesta. Las propuestas nuevas guardan
  * `counterpartId`; las antiguas lo derivan del dueño de la habilidad solicitada.
  */
-async function getReceiverId(proposal: Proposal): Promise<string | undefined> {
+export async function getReceiverId(
+  proposal: Proposal,
+): Promise<string | undefined> {
   if (proposal.counterpartId) return proposal.counterpartId
   const skills = await skillsService.getAll()
   return skills.find((skill) => skill.id === proposal.requestedSkillId)?.ownerId

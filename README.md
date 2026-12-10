@@ -1,6 +1,6 @@
 # SkillSwap — Plataforma de Intercambio de Conocimientos entre Estudiantes
 
-Aplicación web SPA desarrollada como proyecto académico para facilitar el intercambio de conocimientos entre estudiantes universitarios. Permite publicar habilidades ofrecidas y solicitadas, explorar la comunidad, enviar propuestas de intercambio y gestionar el estado de cada solicitud.
+Aplicación web SPA desarrollada como proyecto académico para facilitar el intercambio de conocimientos entre estudiantes universitarios. Permite publicar habilidades ofrecidas y solicitadas, explorar la comunidad, enviar propuestas de intercambio, gestionar el estado de cada solicitud, agendar las sesiones de intercambio y evaluar a los participantes con una escala de 1 a 5 estrellas.
 
 ---
 
@@ -44,7 +44,7 @@ El estado de la aplicación se administra con **Context API** y una **capa de se
 
 ### Parte A — Aplicación SPA funcional
 
-La aplicación cuenta con cinco vistas principales conectadas mediante navegación SPA y rutas protegidas por sesión:
+La aplicación cuenta con seis vistas principales conectadas mediante navegación SPA y rutas protegidas por sesión:
 
 | Ruta | Vista | Propósito |
 |---|---|---|
@@ -52,21 +52,26 @@ La aplicación cuenta con cinco vistas principales conectadas mediante navegaci�
 | `/explorar` | Explorar habilidades | Buscar y filtrar habilidades de la comunidad |
 | `/mis-habilidades` | Mis habilidades | Crear, editar y eliminar habilidades propias |
 | `/propuestas` | Propuestas | Enviar, revisar y cambiar el estado de propuestas |
+| `/sesiones` | Agenda | Programar, editar, completar o cancelar sesiones de intercambio y evaluar a la contraparte |
 | `/perfil` | Mi perfil | Consultar y actualizar los datos personales y cambiar la contraseña |
 
-**Requerimientos funcionales implementados:** **RF01, RF03, RF04, RF05, RF06, RF08 y RF09** (además de autenticación simulada y cambio de contraseña).
+**Requerimientos funcionales implementados:** **RF01, RF03, RF04, RF05, RF06, RF08, RF09, RF10 y RF11** (además de autenticación simulada y cambio de contraseña).
 
 La Parte A incluye:
 
 - Inicio de sesión simulado en `/login` con formulario validado, opción para mostrar/ocultar contraseña, acceso rápido con un clic para las 6 cuentas de estudiantes y protección de rutas.
 - Registro de nuevos estudiantes (RF01) desde la pestaña **Crear cuenta** de `/login`, con validaciones, inicio de sesión automático y redirección a `/explorar`.
 - Contacto directo por correo y WhatsApp en propuestas aceptadas, con mensaje prearmado para coordinar la sesión.
-- Navegación funcional entre las cinco vistas de la SPA y botón de cierre de sesión en el `Navbar`.
+- Navegación funcional entre las seis vistas de la SPA, con el ítem **Agenda** en el `Navbar`, y botón de cierre de sesión.
 - Publicación, edición y eliminación de habilidades ofrecidas y solicitadas asociadas al estudiante activo.
 - Búsqueda y filtrado por texto, tipo, categoría y nivel.
 - Envío de propuestas de intercambio con selección de la habilidad ofrecida.
 - Aceptación o rechazo de propuestas recibidas y consulta de propuestas enviadas.
 - Actualización de los datos del perfil, cambio de contraseña en `/perfil` y visualización de la actividad del estudiante.
+- **RF10 — Sesiones de intercambio:** agenda en `/sesiones` con filtros por estado (`Todas`, `Programada`, `Completada`, `Cancelada`), programación y edición mediante modales, marcado como completada y cancelación con confirmación. Solo los participantes de una propuesta **Aceptada** pueden gestionar su sesión y se evita duplicar una sesión activa por propuesta.
+- **RF11 — Evaluaciones:** evaluación de la contraparte con calificación entera de **1 a 5 estrellas** y comentario opcional (máx. 300 caracteres) al completar una sesión, con bloqueo de la doble evaluación. La reputación promedio se muestra en el perfil y en las tarjetas de exploración mediante `RatingStars`.
+- Botón **Programar sesión / Ver sesión** en las propuestas aceptadas que enlaza a la agenda.
+- Validaciones de sesión y evaluación alineadas a **RNF04**: fecha válida `AAAA-MM-DD`, hora `HH:mm`, duración entera de 1 a 480 minutos, modalidad obligatoria y calificación entera de 1 a 5.
 - Validaciones en formularios: campos obligatorios, longitudes mínimas, formato de correo, coincidencia de contraseñas y selección de opciones.
 - Interacciones CRUD, filtros, cambio de estado de propuestas, notificaciones y confirmaciones.
 - Restablecimiento de los datos de ejemplo conservando la sesión activa.
@@ -81,15 +86,16 @@ skillswap-spa/
 ├── src/
 │   ├── types/                 # Modelos e interfaces TypeScript
 │   ├── data/                  # Datos iniciales simulados (solo los usan los servicios)
-│   ├── services/              # Acceso a datos: storage, auth, students, skills, proposals, profile
+│   ├── services/              # Acceso a datos: storage, auth, students, skills, proposals, sessions, reviews, profile
 │   ├── context/               # Estado global, sesión, carga, errores y consumo de servicios
-│   ├── utils/                 # Validaciones y filtros reutilizables y testeables
+│   ├── utils/                 # Validaciones, filtros y reputación reutilizables y testeables
 │   ├── components/
-│   │   ├── ui/                # Componentes base reutilizables
+│   │   ├── ui/                # Componentes base reutilizables (incluye RatingStars)
 │   │   ├── layout/            # Navbar (con cierre de sesión), PageHeader, Toast y Footer
 │   │   ├── skills/            # SkillCard y formulario de habilidades
-│   │   └── proposals/         # Componentes del dominio de propuestas
-│   ├── pages/                 # LoginPage, ExplorePage, MySkillsPage, ProposalsPage y ProfilePage
+│   │   ├── proposals/         # Componentes del dominio de propuestas
+│   │   └── sessions/          # Modales de programación (SessionFormModal) y evaluación (ReviewFormModal)
+│   ├── pages/                 # LoginPage, ExplorePage, MySkillsPage, ProposalsPage, SessionsPage y ProfilePage
 │   ├── test/                  # Configuración global de pruebas
 │   ├── App.tsx                # Composición de rutas y layout
 │   └── App.css                # Estilos globales y responsive
@@ -104,11 +110,14 @@ skillswap-spa/
 | `Button` | `components/ui/Button.tsx` | Todas las páginas, tarjetas, formularios, navbar y modales |
 | `Badge` | `components/ui/Badge.tsx` | `SkillCard`, estados de propuestas e intereses del perfil |
 | `Modal` | `components/ui/Modal.tsx` | Crear/editar habilidad, enviar propuesta y confirmaciones |
-| `EmptyState` | `components/ui/EmptyState.tsx` | `ExplorePage`, `MySkillsPage` y `ProposalsPage` |
+| `EmptyState` | `components/ui/EmptyState.tsx` | `ExplorePage`, `MySkillsPage`, `ProposalsPage` y `SessionsPage` |
 | `SkillCard` | `components/skills/SkillCard.tsx` | `ExplorePage` (proponer) y `MySkillsPage` (editar/eliminar) |
-| `FormField` | `components/ui/FormField.tsx` | Formularios de habilidades, propuestas y perfil |
+| `RatingStars` | `components/ui/RatingStars.tsx` | Reputación en `ProfilePage` y `StudentExploreCard` |
+| `SessionFormModal` | `components/sessions/SessionFormModal.tsx` | Programar y editar sesiones en `SessionsPage` |
+| `ReviewFormModal` | `components/sessions/ReviewFormModal.tsx` | Evaluar a la contraparte en `SessionsPage` |
+| `FormField` | `components/ui/FormField.tsx` | Formularios de habilidades, propuestas, sesiones, evaluaciones y perfil |
 
-También se incorporaron componentes de apoyo como `Avatar`, `Tabs`, `ConfirmDialog`, `StatCard`, `BrandLogo`, `Navbar`, `PageHeader`, `Toast`, `Footer`, `ProposalTableRow`, `ProposalCard`, `ProposalContact`, `ProposalActions` y `StatusBadge`.
+También se incorporaron componentes de apoyo como `Avatar`, `Tabs`, `ConfirmDialog`, `StatCard`, `BrandLogo`, `Navbar`, `PageHeader`, `Toast`, `Footer`, `ProposalTableRow`, `ProposalCard`, `ProposalContact`, `ProposalActions`, `StatusBadge`, `RatingStars`, `SessionFormModal` y `ReviewFormModal`.
 
 #### Flujo unidireccional de datos
 
@@ -150,7 +159,9 @@ Esta separación prepara la migración de la Unidad 3: cuando exista una API RES
 | `services/authService.ts` | Gestión de sesión simulada, inicio de sesión por credenciales o cuenta demo y registro de cuentas | `getSessionStudentId`, `login`, `register`, `loginAsStudent`, `logout` |
 | `services/studentsService.ts` | Gestión de las 6 cuentas de estudiantes persistidas en `localStorage` | `getAll`, `getById`, `getByEmail`, `updateProfile`, `register`, `updatePassword`, `reset` |
 | `services/skillsService.ts` | Encapsula las operaciones sobre habilidades asociadas al estudiante activo | `getAll`, `create`, `update`, `remove`, `reset` |
-| `services/proposalsService.ts` | Encapsula las operaciones sobre propuestas enviadas por el estudiante activo | `getAll`, `create`, `updateStatus`, `removeBySkill`, `reset` |
+| `services/proposalsService.ts` | Encapsula las operaciones sobre propuestas enviadas por el estudiante activo | `getAll`, `create`, `updateStatus`, `removeBySkill`, `getReceiverId`, `reset` |
+| `services/sessionsService.ts` | Gestión de las sesiones de intercambio derivadas de propuestas aceptadas, con autorización por participante | `getAll`, `create`, `update`, `updateStatus`, `reset` |
+| `services/reviewsService.ts` | Evaluaciones 1–5 estrellas de la contraparte en sesiones completadas, sin doble evaluación | `getAll`, `create`, `reset` |
 | `services/profileService.ts` | Actualización del perfil del estudiante activo sobre `studentsService` | `updateProfile`, `reset` |
 | `services/index.ts` | Exportación centralizada de todos los servicios | — |
 
@@ -167,6 +178,8 @@ Los servicios utilizan claves independientes para cada dominio:
 | `skillswap:profile:v1` | Clave heredada de perfil (limpiada al restablecer datos demo) |
 | `skillswap:skills:v1` | Habilidades de la comunidad |
 | `skillswap:proposals:v1` | Propuestas de intercambio |
+| `skillswap:sessions:v1` | Sesiones de intercambio (RF10) |
+| `skillswap:reviews:v1` | Evaluaciones de participantes (RF11) |
 
 El contexto (`src/context/SkillSwapContext.tsx`) administra:
 
@@ -177,7 +190,7 @@ El contexto (`src/context/SkillSwapContext.tsx`) administra:
 - `reloadData()`: vuelve a consultar los servicios.
 - `resetDemoData()`: limpia las claves persistidas y restablece los datos de prueba iniciales manteniendo la sesión activa si existía.
 
-Las acciones `login`, `register`, `loginWithStudentId`, `logout`, `changePassword`, `addSkill`, `updateSkill`, `deleteSkill`, `createProposal`, `setProposalStatus` y `updateProfile` son asíncronas, actualizan el estado solo cuando el servicio confirma la operación y devuelven un booleano (o un resultado discriminado en `register`) para que las páginas notifiquen el resultado correcto. Las operaciones de edición/eliminación de habilidades y de respuesta a propuestas reciben el `currentUserId` y rechazan acciones sobre recursos ajenos o propuestas que ya no están pendientes. Al eliminar una habilidad, el servicio de propuestas también elimina las propuestas asociadas para evitar referencias huérfanas.
+Las acciones `login`, `register`, `loginWithStudentId`, `logout`, `changePassword`, `addSkill`, `updateSkill`, `deleteSkill`, `createProposal`, `setProposalStatus`, `createSession`, `updateSession`, `setSessionStatus`, `createReview` y `updateProfile` son asíncronas, actualizan el estado solo cuando el servicio confirma la operación y devuelven un booleano (o un resultado discriminado en `register`) para que las páginas notifiquen el resultado correcto. Las operaciones de edición/eliminación de habilidades, de respuesta a propuestas y la gestión de sesiones/evaluaciones reciben el `currentUserId` y rechazan acciones sobre recursos ajenos, propuestas no aceptadas o sesiones no completadas. Al eliminar una habilidad, el servicio de propuestas también elimina las propuestas asociadas para evitar referencias huérfanas.
 
 ---
 
@@ -194,9 +207,12 @@ Se incorporó una suite de pruebas automatizadas con **Vitest** y **Testing Libr
 | `src/utils/filterSkills.test.ts` | Unitaria | Búsqueda y filtrado por texto, categoría, nivel, tipo y exclusión del usuario activo |
 | `src/utils/groupSkillsByStudent.test.ts` | Unitaria | Agrupación de habilidades por estudiante entre ofrecidas y solicitadas |
 | `src/services/authorization.test.ts` | Unitaria | Rechazo de edición/eliminación de habilidades ajenas y de respuestas a propuestas no recibidas o ya respondidas |
+| `src/utils/sessionValidation.test.ts` | Unitaria | Validaciones RNF04 de sesión (fecha, hora, duración 1–480, modalidad) y de evaluación (rating entero 1–5, comentario ≤ 300) |
+| `src/services/sessionReviewAuthorization.test.ts` | Unitaria | Autorización de sesiones (propuestas aceptadas, participantes, sesión activa única) y de evaluaciones (sesión completada, participante, doble evaluación) |
 | `src/components/skills/SkillCard.test.tsx` | Componente | Renderizado en modo `explore` y `manage`, datos visibles y callbacks `onPropose`, `onEdit`, `onDelete` |
 | `src/components/skills/SkillFormModal.test.tsx` | Interacción UI | Envío inválido muestra errores visibles y no ejecuta `onSave`; envío válido dispara el guardado con los datos limpios |
 | `src/components/proposals/ProposalFormModal.test.tsx` | Interacción UI | Selección bidireccional de habilidades según tipo ofrecida/solicitada, validaciones y envío de propuesta |
+| `src/components/sessions/ReviewFormModal.test.tsx` | Interacción UI | Error visible sin estrellas, selección accesible de 1–5 estrellas y envío de la evaluación con comentario |
 | `src/pages/LoginPage.test.tsx` | Interacción UI | Formulario y 6 cuentas rápidas, credenciales inválidas, login válido, acceso rápido, registro exitoso y rechazo por correo duplicado |
 
 #### Cómo ejecutar las pruebas
@@ -298,9 +314,9 @@ npm run preview
 
 - La aplicación compila correctamente con `npm run build`.
 - El análisis estático finaliza sin errores ni advertencias con `npm run lint`.
-- Las pruebas automatizadas pasan con `npm run test` (**9 archivos y 54 pruebas automatizadas** con Vitest).
-- Las cinco vistas (`/login`, `/explorar`, `/mis-habilidades`, `/propuestas` y `/perfil`) fueron verificadas en navegador sin errores de consola.
-- La autenticación simulada, el cambio de contraseña en `/perfil`, el cierre de sesión en el `Navbar`, el CRUD, las propuestas y el perfil funcionan a través de la capa de servicios, con persistencia por dominio en `localStorage`.
+- Las pruebas automatizadas pasan con `npm run test` (**12 archivos y 76 pruebas automatizadas** con Vitest).
+- Las seis vistas (`/login`, `/explorar`, `/mis-habilidades`, `/propuestas`, `/sesiones` y `/perfil`) fueron verificadas en navegador sin errores de consola.
+- La autenticación simulada, el cambio de contraseña en `/perfil`, el cierre de sesión en el `Navbar`, el CRUD, las propuestas, la agenda de sesiones (RF10), las evaluaciones (RF11) y el perfil funcionan a través de la capa de servicios, con persistencia por dominio en `localStorage`.
 - El restablecimiento de datos de ejemplo limpia las claves persistidas y recupera los datos simulados iniciales.
 - Se aplicaron mejoras de semántica HTML y accesibilidad (ARIA, labels, roles y estados de error).
 - El diseño responsive fue comprobado en 360 px, 768 px y 1366 px.

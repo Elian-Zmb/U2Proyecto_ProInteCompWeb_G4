@@ -1,9 +1,12 @@
 import { ArrowLeftRight, BookOpen, GraduationCap } from 'lucide-react'
+import { useSkillSwap } from '../../context/useSkillSwap'
 import type { Skill } from '../../types'
 import type { StudentSkillGroup } from '../../utils/groupSkillsByStudent'
+import { getStudentRating } from '../../utils/reputation'
 import { Avatar } from '../ui/Avatar'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
+import { RatingStars } from '../ui/RatingStars'
 
 interface StudentExploreCardProps {
   group: StudentSkillGroup
@@ -51,7 +54,9 @@ export function StudentExploreCard({
   group,
   onPropose,
 }: StudentExploreCardProps) {
+  const { reviews } = useSkillSwap()
   const { student, offered, requested } = group
+  const rating = getStudentRating(reviews, student.id)
 
   return (
     <article
@@ -71,6 +76,13 @@ export function StudentExploreCard({
             <GraduationCap size={14} aria-hidden="true" />
             {student.career}
           </p>
+          {rating && (
+            <RatingStars
+              average={rating.average}
+              count={rating.count}
+              className="student-explore-rating"
+            />
+          )}
         </div>
       </header>
 
