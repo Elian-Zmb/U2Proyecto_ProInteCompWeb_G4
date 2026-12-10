@@ -1,5 +1,6 @@
 import { initialSkills } from '../data/seed'
 import type { Skill, SkillDraft } from '../types'
+import * as studentsService from './studentsService'
 import { getItem, removeItem, setItem, STORAGE_KEYS } from './storageService'
 
 function clone<T>(value: T): T {
@@ -67,6 +68,36 @@ export async function remove(
 
   const nextSkills = skills.filter((skill) => skill.id !== id)
   setItem(STORAGE_KEYS.skills, nextSkills)
+  return true
+}
+
+/**
+ * Elimina una publicación por moderación (RF12). Solo un administrador puede
+ * hacerlo. También elimina las propuestas asociadas para no dejar referencias
+ * huérfanas.
+ */
+export async function moderateRemove(
+  id: string,
+  currentUserId: string,
+): Promise<boolean> {
+  const students = await studentsService.getAll()
+  const actor = students.find((student) => student.id === currentUserId)
+  if (!actor || actor.role !== 'admin') {
+    throw new Error('Solo un administrador puede moderar publicaciones.')
+  }
+
+  const skills = await getAll()
+  const existing = skills.find((skill) => skill.id === id)
+  if (!existing) return false
+
+  setItem(
+    STORAGE_KEYS.skills,
+    skills.filter((skill) => skill.id !== id),
+  )
+
+  // Importación dinámica para evitar un ciclo estático entre servicios.
+  const proposalsService = await import('./proposalsService')
+  await proposalsService.removeBySkill(id)
   return true
 }
 

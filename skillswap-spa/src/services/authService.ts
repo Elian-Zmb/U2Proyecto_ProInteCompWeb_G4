@@ -13,6 +13,11 @@ export async function login(email: string, password: string): Promise<Student> {
   if (!student || student.password !== password) {
     throw new Error('Correo o contraseña incorrectos.')
   }
+  if (student.status === 'suspended') {
+    throw new Error(
+      'Tu cuenta está suspendida. Contacta al administrador de SkillSwap.',
+    )
+  }
 
   setItem(STORAGE_KEYS.session, student.id)
   return student
@@ -23,6 +28,11 @@ export async function loginAsStudent(studentId: string): Promise<Student> {
   const student = await studentsService.getById(studentId)
   if (!student) {
     throw new Error('La cuenta de estudiante seleccionada no existe.')
+  }
+  if (student.status === 'suspended') {
+    throw new Error(
+      'Tu cuenta está suspendida. Contacta al administrador de SkillSwap.',
+    )
   }
 
   setItem(STORAGE_KEYS.session, student.id)

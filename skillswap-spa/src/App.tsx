@@ -7,6 +7,7 @@ import { Toast } from './components/layout/Toast'
 import { Button } from './components/ui/Button'
 import { SkillSwapProvider } from './context/SkillSwapContext'
 import { useSkillSwap } from './context/useSkillSwap'
+import { AdminPage } from './pages/AdminPage'
 import { ExplorePage } from './pages/ExplorePage'
 import { LoginPage } from './pages/LoginPage'
 import { MySkillsPage } from './pages/MySkillsPage'
@@ -56,7 +57,7 @@ function PublicHeader() {
 }
 
 function AppContent() {
-  const { isAuthenticated, student } = useSkillSwap()
+  const { isAuthenticated, isAdmin, student } = useSkillSwap()
 
   return (
     <div className="app-shell">
@@ -77,6 +78,12 @@ function AppContent() {
             <Route path="/mis-habilidades" element={<MySkillsPage />} />
             <Route path="/propuestas" element={<ProposalsPage />} />
             <Route path="/sesiones" element={<SessionsPage />} />
+            <Route
+              path="/admin"
+              element={
+                isAdmin ? <AdminPage /> : <Navigate to="/explorar" replace />
+              }
+            />
             <Route
               path="/perfil"
               element={<ProfilePage key={student.id} />}

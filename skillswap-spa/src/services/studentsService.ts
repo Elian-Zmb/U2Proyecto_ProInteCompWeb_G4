@@ -1,5 +1,10 @@
 import { initialStudents } from '../data/seed'
-import type { ProfileDraft, RegisterDraft, Student } from '../types'
+import type {
+  AccountStatus,
+  ProfileDraft,
+  RegisterDraft,
+  Student,
+} from '../types'
 import { getItem, removeItem, setItem, STORAGE_KEYS } from './storageService'
 
 const AVATAR_COLORS = [
@@ -25,20 +30,39 @@ function normalizeEmail(email: string): string {
 
 /**
  * Completa campos agregados después del seed para no romper datos previos
- * guardados en `skillswap:students:v1` (por ejemplo, estudiantes sin WhatsApp).
+ * guardados en `skillswap:students:v1` (por ejemplo, estudiantes sin WhatsApp,
+ * sin rol o sin estado de cuenta).
  */
 function withSafeDefaults(student: Student): Student {
-  if (student.whatsapp && student.whatsapp.trim()) return student
-
   const seedMatch = initialStudents.find((item) => item.id === student.id)
-  return { ...student, whatsapp: seedMatch?.whatsapp ?? '' }
+
+  return {
+    ...student,
+    whatsapp: student.whatsapp?.trim()
+      ? student.whatsapp
+      : (seedMatch?.whatsapp ?? ''),
+    role: student.role ?? seedMatch?.role ?? 'student',
+    status: student.status ?? seedMatch?.status ?? 'active',
+  }
+}
+
+/**
+ * Garantiza que la cuenta administrativa de la demo exista incluso cuando
+ * `skillswap:students:v1` fue persistido antes de RF12.
+ */
+function withSeedAdmin(students: Student[]): Student[] {
+  const admin = initialStudents.find((item) => item.role === 'admin')
+  if (!admin || students.some((item) => item.id === admin.id)) return students
+  return [...students, withSafeDefaults(admin)]
 }
 
 /** Devuelve todos los estudiantes persistidos; si no hay datos, usa el seed. */
 export async function getAll(): Promise<Student[]> {
-  return getItem<Student[]>(STORAGE_KEYS.students, clone(initialStudents)).map(
-    withSafeDefaults,
+  const stored = getItem<Student[]>(
+    STORAGE_KEYS.students,
+    clone(initialStudents),
   )
+  return withSeedAdmin(stored.map(withSafeDefaults))
 }
 
 /** Busca un estudiante por su identificador. */
@@ -112,6 +136,8 @@ export async function register(draft: RegisterDraft): Promise<Student> {
     description: `Estudiante de ${draft.career.trim()}. Me interesa intercambiar conocimientos en SkillSwap.`,
     avatarColor: AVATAR_COLORS[students.length % AVATAR_COLORS.length],
     whatsapp: draft.whatsapp.trim(),
+    role: 'student',
+    status: 'active',
   }
 
   setItem(STORAGE_KEYS.students, [...students, student])
@@ -134,6 +160,37 @@ export async function updatePassword(
     students.map((student) => (student.id === id ? updated : student)),
   )
   return true
+}
+
+/**
+ * Suspende o reactiva una cuenta (RF12). Solo un administrador puede hacerlo y
+ * no puede suspender su propia cuenta.
+ */
+export async function setAccountStatus(
+  targetStudentId: string,
+  status: AccountStatus,
+  currentUserId: string,
+): Promise<Student | null> {
+  const students = await getAll()
+  const actor = students.find((student) => student.id === currentUserId)
+  if (!actor || actor.role !== 'admin') {
+    throw new Error('Solo un administrador puede cambiar el estado de las cuentas.')
+  }
+  if (targetStudentId === currentUserId && status === 'suspended') {
+    throw new Error('No puedes suspender tu propia cuenta de administrador.')
+  }
+
+  const existing = students.find((student) => student.id === targetStudentId)
+  if (!existing) return null
+
+  const updated: Student = { ...existing, status }
+  setItem(
+    STORAGE_KEYS.students,
+    students.map((student) =>
+      student.id === targetStudentId ? updated : student,
+    ),
+  )
+  return updated
 }
 
 /** Restablece la lista inicial de estudiantes y la devuelve. */

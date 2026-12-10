@@ -21,12 +21,18 @@ export const SESSION_STATUSES = [
   'Cancelada',
 ] as const
 
+export const USER_ROLES = ['student', 'admin'] as const
+
+export const ACCOUNT_STATUSES = ['active', 'suspended'] as const
+
 export type Category = (typeof CATEGORIES)[number]
 export type Level = (typeof LEVELS)[number]
 export type SkillType = (typeof SKILL_TYPES)[number]
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number]
 export type SessionModality = (typeof SESSION_MODALITIES)[number]
 export type SessionStatus = (typeof SESSION_STATUSES)[number]
+export type UserRole = (typeof USER_ROLES)[number]
+export type AccountStatus = (typeof ACCOUNT_STATUSES)[number]
 
 export interface Student {
   id: string
@@ -39,6 +45,10 @@ export interface Student {
   avatarColor: string
   /** Número de WhatsApp normalizado (por ejemplo, 593991234567). */
   whatsapp: string
+  /** Rol de la cuenta (RF12). Los datos antiguos se normalizan a `student`. */
+  role?: UserRole
+  /** Estado de la cuenta (RF12). Los datos antiguos se normalizan a `active`. */
+  status?: AccountStatus
 }
 
 export interface Skill {
@@ -50,6 +60,8 @@ export interface Skill {
   type: SkillType
   description: string
   createdAt: string
+  /** Nota interna cuando la publicación fue retirada por moderación (RF12). */
+  moderationNote?: string
 }
 
 export interface Proposal {

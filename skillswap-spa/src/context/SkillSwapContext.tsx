@@ -15,6 +15,7 @@ import {
   studentsService,
 } from '../services'
 import type {
+  AccountStatus,
   LearningSession,
   ProfileDraft,
   Proposal,
@@ -33,6 +34,7 @@ import type {
 } from '../types'
 import {
   SkillSwapContext,
+  type AuthResult,
   type RegisterResult,
   type SkillSwapContextValue,
 } from './skillSwapStore'
@@ -50,6 +52,8 @@ const EMPTY_STUDENT: Student = {
   description: '',
   avatarColor: '#4f46e5',
   whatsapp: '',
+  role: 'student',
+  status: 'active',
 }
 
 function getErrorMessage(error: unknown, fallback: string): string {
@@ -140,6 +144,7 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
 
   const isAuthenticated = currentUser !== null
   const student = currentUser ?? EMPTY_STUDENT
+  const isAdmin = currentUser?.role === 'admin'
 
   const getStudent = useCallback(
     (id: string) => students.find((item) => item.id === id),
@@ -160,16 +165,25 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
     [notify],
   )
 
-  const login = useCallback(async (email: string, password: string) => {
-    try {
-      const loggedUser = await authService.login(email, password)
-      setCurrentUserId(loggedUser.id)
-      setError(null)
-      return true
-    } catch {
-      return false
-    }
-  }, [])
+  const login = useCallback(
+    async (email: string, password: string): Promise<AuthResult> => {
+      try {
+        const loggedUser = await authService.login(email, password)
+        setCurrentUserId(loggedUser.id)
+        setError(null)
+        return { ok: true }
+      } catch (actionError) {
+        return {
+          ok: false,
+          message: getErrorMessage(
+            actionError,
+            'No se pudo iniciar sesión. Intenta nuevamente.',
+          ),
+        }
+      }
+    },
+    [],
+  )
 
   const register = useCallback(
     async (draft: RegisterDraft): Promise<RegisterResult> => {
@@ -193,21 +207,23 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
   )
 
   const loginWithStudentId = useCallback(
-    async (studentId: string) => {
+    async (studentId: string): Promise<AuthResult> => {
       try {
         const loggedUser = await authService.loginAsStudent(studentId)
         setCurrentUserId(loggedUser.id)
         setError(null)
-        return true
+        return { ok: true }
       } catch (actionError) {
-        handleActionError(
+        const message = getErrorMessage(
           actionError,
           'No se pudo iniciar sesión con la cuenta seleccionada.',
         )
-        return false
+        setError(message)
+        notify(message, 'error')
+        return { ok: false, message }
       }
     },
-    [handleActionError],
+    [notify],
   )
 
   const logout = useCallback(async () => {
@@ -519,6 +535,87 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
     [currentUser, handleActionError],
   )
 
+  const setUserStatus = useCallback(
+    async (studentId: string, status: AccountStatus) => {
+      if (!currentUser) {
+        handleActionError(
+          null,
+          'Debes iniciar sesión para administrar las cuentas.',
+        )
+        return false
+      }
+
+      try {
+        const updated = await studentsService.setAccountStatus(
+          studentId,
+          status,
+          currentUser.id,
+        )
+        if (!updated) {
+          handleActionError(null, 'La cuenta que intentas actualizar no existe.')
+          return false
+        }
+
+        setStudents((prev) =>
+          prev.map((item) => (item.id === updated.id ? updated : item)),
+        )
+        setError(null)
+        return true
+      } catch (actionError) {
+        handleActionError(
+          actionError,
+          'No se pudo actualizar el estado de la cuenta.',
+        )
+        return false
+      }
+    },
+    [currentUser, handleActionError],
+  )
+
+  const moderateDeleteSkill = useCallback(
+    async (skillId: string) => {
+      if (!currentUser) {
+        handleActionError(
+          null,
+          'Debes iniciar sesión para moderar publicaciones.',
+        )
+        return false
+      }
+
+      try {
+        const removed = await skillsService.moderateRemove(
+          skillId,
+          currentUser.id,
+        )
+        if (!removed) {
+          handleActionError(
+            null,
+            'La publicación que intentas eliminar ya no existe.',
+          )
+          return false
+        }
+
+        setSkills((prev) => prev.filter((skill) => skill.id !== skillId))
+        setProposals((prev) =>
+          prev.filter(
+            (proposal) =>
+              proposal.offeredSkillId !== skillId &&
+              proposal.requestedSkillId !== skillId,
+          ),
+        )
+        setError(null)
+        return true
+      } catch (actionError) {
+        handleActionError(
+          actionError,
+          'No se pudo moderar la publicación. Intenta nuevamente.',
+        )
+        return false
+      }
+    },
+    [currentUser, handleActionError],
+  )
+
   const updateProfile = useCallback(
     async (draft: ProfileDraft) => {
       if (!currentUser) {
@@ -590,6 +687,7 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
     () => ({
       currentUser,
       isAuthenticated,
+      isAdmin,
       student,
       students,
       skills,
@@ -615,6 +713,8 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
       updateSession,
       setSessionStatus,
       createReview,
+      setUserStatus,
+      moderateDeleteSkill,
       updateProfile,
       resetDemoData,
       reloadData,
@@ -625,6 +725,7 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
     [
       currentUser,
       isAuthenticated,
+      isAdmin,
       student,
       students,
       skills,
@@ -650,6 +751,8 @@ export function SkillSwapProvider({ children }: { children: ReactNode }) {
       updateSession,
       setSessionStatus,
       createReview,
+      setUserStatus,
+      moderateDeleteSkill,
       updateProfile,
       resetDemoData,
       reloadData,

@@ -82,7 +82,27 @@ export const initialProfile: Student = {
   whatsapp: '593991234501',
 }
 
-export const initialStudents: Student[] = [initialProfile, ...OTHER_STUDENTS]
+/** Cuenta de administración de la demo (RF12). */
+export const ADMIN_STUDENT: Student = {
+  id: 'est-admin',
+  name: 'Administración SkillSwap',
+  email: 'admin@espe.edu.ec',
+  password: DEFAULT_DEMO_PASSWORD,
+  career: 'Coordinación académica',
+  interests: ['Moderación', 'Comunidad', 'Buenas prácticas'],
+  description:
+    'Cuenta administrativa para gestionar usuarios y moderar publicaciones de la comunidad.',
+  avatarColor: '#0f172a',
+  whatsapp: '',
+  role: 'admin',
+  status: 'active',
+}
+
+export const initialStudents: Student[] = [
+  initialProfile,
+  ...OTHER_STUDENTS,
+  ADMIN_STUDENT,
+]
 
 export const initialSkills: Skill[] = [
   {

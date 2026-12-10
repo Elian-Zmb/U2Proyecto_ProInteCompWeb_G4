@@ -1,5 +1,6 @@
 import { createContext } from 'react'
 import type {
+  AccountStatus,
   LearningSession,
   ProfileDraft,
   Proposal,
@@ -21,9 +22,15 @@ export type RegisterResult =
   | { ok: true; student: Student }
   | { ok: false; message: string }
 
+/** Resultado de autenticación con mensaje de error expuesto a la interfaz. */
+export type AuthResult =
+  | { ok: true }
+  | { ok: false; message: string }
+
 export interface SkillSwapContextValue {
   currentUser: Student | null
   isAuthenticated: boolean
+  isAdmin: boolean
   student: Student
   students: Student[]
   skills: Skill[]
@@ -35,9 +42,9 @@ export interface SkillSwapContextValue {
   error: string | null
   getStudent: (id: string) => Student | undefined
   getSkill: (id: string) => Skill | undefined
-  login: (email: string, password: string) => Promise<boolean>
+  login: (email: string, password: string) => Promise<AuthResult>
   register: (draft: RegisterDraft) => Promise<RegisterResult>
-  loginWithStudentId: (studentId: string) => Promise<boolean>
+  loginWithStudentId: (studentId: string) => Promise<AuthResult>
   logout: () => Promise<void>
   changePassword: (
     currentPassword: string,
@@ -60,6 +67,11 @@ export interface SkillSwapContextValue {
   updateSession: (id: string, draft: SessionDraft) => Promise<boolean>
   setSessionStatus: (id: string, status: SessionStatus) => Promise<boolean>
   createReview: (draft: ReviewDraft) => Promise<boolean>
+  setUserStatus: (
+    studentId: string,
+    status: AccountStatus,
+  ) => Promise<boolean>
+  moderateDeleteSkill: (skillId: string) => Promise<boolean>
   updateProfile: (draft: ProfileDraft) => Promise<boolean>
   resetDemoData: () => Promise<Student | null>
   reloadData: () => Promise<void>

@@ -5,12 +5,14 @@ import {
   EyeOff,
   Info,
   LogIn,
+  ShieldCheck,
   UserPlus,
   Users,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Avatar } from '../components/ui/Avatar'
+import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { FormField } from '../components/ui/FormField'
 import { Tabs } from '../components/ui/Tabs'
@@ -26,6 +28,21 @@ import {
 } from '../utils/validation'
 
 type AuthTab = 'login' | 'register'
+
+const LOGIN_ERROR =
+  'Correo o contraseña incorrectos. Verifica tus datos o usa una cuenta de acceso rápido.'
+
+/**
+ * Normaliza el resultado de autenticación del contexto (`AuthResult`) y tolera
+ * los valores booleanos que usan las pruebas heredadas.
+ */
+function authFailureMessage(
+  result: boolean | { ok: boolean; message?: string },
+  fallback: string,
+): string | null {
+  if (typeof result === 'boolean') return result ? null : fallback
+  return result.ok ? null : result.message || fallback
+}
 
 const INITIAL_VALUES: LoginFormValues = {
   email: '',
@@ -93,11 +110,10 @@ export function LoginPage() {
     setIsSubmitting(true)
     setAuthError(null)
     try {
-      const success = await login(form.email.trim(), form.password)
-      if (!success) {
-        setAuthError(
-          'Correo o contraseña incorrectos. Verifica tus datos o usa una cuenta de acceso rápido.',
-        )
+      const result = await login(form.email.trim(), form.password)
+      const failure = authFailureMessage(result, LOGIN_ERROR)
+      if (failure) {
+        setAuthError(failure)
         return
       }
       notify('Sesión iniciada correctamente.')
@@ -142,10 +158,13 @@ export function LoginPage() {
     setAuthError(null)
     setIsSubmitting(true)
     try {
-      const success = await loginWithStudentId(studentId)
-      if (success) {
-        notify(`Bienvenido/a, ${studentName}.`)
+      const result = await loginWithStudentId(studentId)
+      const failure = authFailureMessage(result, LOGIN_ERROR)
+      if (failure) {
+        setAuthError(failure)
+        return
       }
+      notify(`Bienvenido/a, ${studentName}.`)
     } finally {
       setIsSubmitting(false)
     }
@@ -484,7 +503,19 @@ export function LoginPage() {
                 <div className="quick-access-user">
                   <Avatar name={item.name} color={item.avatarColor} size="sm" />
                   <div className="quick-access-meta">
-                    <strong>{item.name}</strong>
+                    <div className="quick-access-name">
+                      <strong>{item.name}</strong>
+                      {item.role === 'admin' && (
+                        <Badge
+                          label="Admin"
+                          variant="primary"
+                          icon={<ShieldCheck size={12} aria-hidden="true" />}
+                        />
+                      )}
+                      {item.status === 'suspended' && (
+                        <Badge label="Suspendido" variant="danger" />
+                      )}
+                    </div>
                     <span>{item.career}</span>
                     <small>{item.email}</small>
                   </div>

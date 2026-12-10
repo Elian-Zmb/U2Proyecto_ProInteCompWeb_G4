@@ -7,6 +7,7 @@ import {
   LogOut,
   Menu,
   Send,
+  ShieldCheck,
   UserRound,
   X,
 } from 'lucide-react'
@@ -25,7 +26,7 @@ const NAV_ITEMS = [
 
 export function Navbar() {
   const navigate = useNavigate()
-  const { student, logout } = useSkillSwap()
+  const { student, isAdmin, logout } = useSkillSwap()
   const [menuOpen, setMenuOpen] = useState(false)
 
   const handleLogout = async () => {
@@ -77,6 +78,20 @@ export function Navbar() {
                 </NavLink>
               </li>
             ))}
+            {isAdmin && (
+              <li>
+                <NavLink
+                  to="/admin"
+                  onClick={() => setMenuOpen(false)}
+                  className={({ isActive }) =>
+                    `nav-link ${isActive ? 'nav-link--active' : ''}`
+                  }
+                >
+                  <ShieldCheck size={17} aria-hidden="true" />
+                  Administración
+                </NavLink>
+              </li>
+            )}
           </ul>
         </nav>
 
